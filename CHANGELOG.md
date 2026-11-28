@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.5.0a4](https://github.com/TigreGotico/emotion-algebra/tree/3.5.0a4) (2026-11-28)
+
+[Full Changelog](https://github.com/TigreGotico/emotion-algebra/compare/3.5.0a3...3.5.0a4)
+
+**Merged pull requests:**
+
+- ci: add the informational docs standard check [\#31](https://github.com/TigreGotico/emotion-algebra/pull/31) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.5.0a3](https://github.com/TigreGotico/emotion-algebra/tree/3.5.0a3) (2026-08-01)
 
 [Full Changelog](https://github.com/TigreGotico/emotion-algebra/compare/3.5.0a2...3.5.0a3)
