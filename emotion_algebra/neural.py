@@ -152,8 +152,12 @@ def _probe() -> np.ndarray:
 @lru_cache(maxsize=1)
 def _model():
     """The DeepMoji encoder, loaded once."""
-    from deepmoji_onnx import DeepMojiONNX
-
+    try:
+        from deepmoji_onnx import DeepMojiONNX
+    except ImportError as exc:
+        raise ImportError(
+            'deepmoji-onnx is not installed: uv pip install "emotion-algebra[neural]"'
+        ) from exc
     return DeepMojiONNX.from_pretrained()
 
 

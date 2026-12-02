@@ -121,9 +121,9 @@ For per-process overrides without modifying the source, use `register_emoji()`.
 
 | Extra | Trigger | Test strategy |
 |-------|---------|--------------|
-| core: `deepmoji-onnx` | `deepmoji_onnx` import in `deepmoji.py` | Mocked in `test_deepmoji_adapter.py` |
+| `neural`: `deepmoji-onnx` | `deepmoji_onnx` import in `deepmoji.py` | Mocked in `test_deepmoji_adapter.py` |
 
-Optional extras use lazy imports inside the function body. Core deps (`numpy`, `deepmoji-onnx`) are always available.
+Optional extras use lazy imports inside the function body. The only core dependency is `numpy`. A missing `deepmoji-onnx` raises an `ImportError` that names `uv pip install "emotion-algebra[neural]"`.
 
 ---
 

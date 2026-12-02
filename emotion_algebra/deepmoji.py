@@ -6,9 +6,9 @@ output to :class:`~emotion_algebra.base.EmotionBase` /
 :class:`~emotion_algebra.state.EmotionalState` using the existing
 :class:`~emotion_algebra.emoji.DeepMojiAdapter` pipeline.
 
-Requires ``deepmoji-onnx`` to be importable (install it in editable mode):
+Requires ``deepmoji-onnx`` (the ``neural`` extra):
 
-    uv pip install -e "/path/to/deepmoji-onnx"
+    uv pip install "emotion-algebra[neural]"
 
 The model is downloaded from HuggingFace on first use (see
 ``DeepMojiONNX.from_pretrained``).
@@ -42,7 +42,12 @@ class DeepMojiONNXAdapter:
         cache_dir: Optional[str] = None,
         top_k: int = 10,
     ) -> None:
-        from deepmoji_onnx import DeepMojiONNX
+        try:
+            from deepmoji_onnx import DeepMojiONNX
+        except ImportError as exc:
+            raise ImportError(
+                'deepmoji-onnx is not installed: uv pip install "emotion-algebra[neural]"'
+            ) from exc
         self._model = DeepMojiONNX.from_pretrained(variant=variant, cache_dir=cache_dir)
         self._top_k = top_k
         from emotion_algebra.emoji import DeepMojiAdapter

@@ -14,14 +14,25 @@ EXAMPLES_DIR = Path(__file__).resolve().parent.parent / "examples"
 EXAMPLE_SCRIPTS = sorted(EXAMPLES_DIR.glob("*.py"))
 
 
+def _installed(cwd):
+    """True when emotion_algebra is installed. A broken install still counts."""
+    probe = subprocess.run(
+        [sys.executable, "-I", "-c", "import importlib.util as u, sys; sys.exit(u.find_spec('emotion_algebra') is None)"],
+        capture_output=True, cwd=cwd,
+    )
+    return probe.returncode == 0
+
+
 @pytest.mark.parametrize("script", EXAMPLE_SCRIPTS, ids=lambda p: p.name)
-def test_example_runs_cleanly(script):
+def test_example_runs_cleanly(script, tmp_path):
+    if not _installed(tmp_path):
+        pytest.skip("needs the installed package")
     result = subprocess.run(
         [sys.executable, str(script)],
         capture_output=True,
         text=True,
         timeout=60,
-        cwd=str(EXAMPLES_DIR.parent),
+        cwd=tmp_path,
     )
     assert result.returncode == 0, (
         f"{script.name} exited {result.returncode}\n"
