@@ -569,33 +569,32 @@ register_constant(
     note="ASSUMED: neutral arousal is the middle of [0, 1].",
 )
 register_constant(
-    "appraisal.AROUSAL_VERY_LOW_COPING", 0.2, Provenance.CALIBRATED,
-    cite=_CPM_SRC + "'control possible/low power: extreme ergotropic "
-    "dominance' versus 'no or low control: trophotropic dominance'.",
-    note="ASSUMED boundary: the single coping scalar cannot split control from "
-         "power, so very low coping (the 'v low' level, 0.1, in "
-         "test/test_appraisal_two_channel.py) stands for control possible with "
-         "low power, and low coping for no or low control. " + _ORDINAL,
-)
-register_constant(
     "appraisal.AROUSAL_STEPS", {
         "unpleasant": 0.1, "pleasant": -0.1, "obstructive": 0.1,
-        "conducive": -0.1, "low_control": -0.2,
-        "control_possible_low_power": 0.2, "norm_checked": 0.1,
+        "conducive": -0.1, "norm_incompatible": 0.1,
+        "no_or_low_control": -0.2, "control_possible_low_power": 0.2,
     }, Provenance.CALIBRATED,
     cite=_CPM_SRC + "Direction per check. unpleasant: 'defense response, heart "
     "rate acceleration' (up); pleasant: 'heart rate deceleration' (down); "
     "conducive: 'trophotropic shift, rest and recovery' (down); obstructive: "
-    "'ergotropic shift, preparation for action' (up, with urgency assumed); "
-    "no or low control: 'trophotropic dominance' (down); control possible/low "
-    "power: 'extreme ergotropic dominance' (up); norm requirements met or "
-    "incompatible: 'ergotropic shift' (up in both cases). Novelty and "
+    "'ergotropic shift, preparation for action' (up); no or low control: "
+    "'trophotropic dominance' (down); control possible/low power: 'extreme "
+    "ergotropic dominance' (up); norm incompatible: 'ergotropic shift plus "
+    "elements of unpleasantness and low power response' (up). Novelty and "
     "relevance: orienting response, no arousal direction. Scherer & Meuleman "
     "(2013), PLOS ONE, Table 1: goal relevance is high for joy, rage, fear and "
-    "sadness alike. Banse & Scherer (1996), JPSP 70, Table 2 p. 617: "
-    "sadness/dejection intensity and speech rate down, grief/desperation up.",
+    "sadness alike.",
     note="ASSUMED: step size. The sources give the direction of each check, "
-         "not its size. The CPM urgency check has no Appraisal field, so every "
-         "obstructive event counts as urgent. 'High control/high power' moves "
-         "toward balance, so high coping adds nothing.",
+         "not its size. Each step is scaled by 2*|x - 0.5| of its check, so "
+         "arousal is continuous. Conducive: the table adds 'if a conduciveness "
+         "appraisal is accompanied by plans for further action, an ergotropic "
+         "shift is to be expected'; the Appraisal has no plan field, so the "
+         "step stays down. Obstructive counts as urgent because the Appraisal "
+         "has no urgency field. Norm met: no step, because the table adds "
+         "'elements of pleasantness and high power response', so the net sign "
+         "is not fixed. Control steps apply only when `control` is set: "
+         "control below 0.5 is 'no or low control'; control above 0.5 with "
+         "power (coping_potential) below 0.5 is 'control possible/low power' "
+         "(scaled by both distances); control above 0.5 with power at or above "
+         "0.5 is balance and adds nothing.",
 )

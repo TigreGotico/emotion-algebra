@@ -88,7 +88,7 @@ identity, and it is the strongest argument for these axes over any others.
 | `potency` | **coping potential**, centred and signed |
 | `unpredictability` | **novelty** |
 | `positivity`/`negativity` | goal congruence, tempered by intrinsic pleasantness |
-| `arousal` | CPM checks: unpleasant, obstructive, very low coping and norm checks raise it; pleasant, conducive and low coping lower it |
+| `arousal` | CPM checks, each step scaled by distance from neutral: unpleasant, obstructive, incompatible norms, and control with low power raise it; pleasant, conducive and no or low control lower it. Control steps need `control` set |
 
 ```python
 from emotion_algebra import Appraisal, dominant

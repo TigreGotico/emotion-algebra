@@ -76,6 +76,7 @@ _FIELD_CATEGORICAL: dict[str, dict[str, float]] = {
     "coping_potential":       {"high": 1.0, "low": 0.0},
     "intrinsic_pleasantness": {"pleasant": 1.0, "unpleasant": 0.0},
     "norm_compatibility":     {"compatible": 1.0, "incompatible": 0.0},
+    "control":                {"high": 1.0, "low": 0.0},
 }
 
 
@@ -103,6 +104,10 @@ class Appraisal:
     intrinsic_pleasantness:
         Hedonic tone of the stimulus itself, independent of goal
         congruence (Scherer's 2nd SEC check).
+    control:
+        Whether human agents can control the event or its consequences
+        (Scherer's *control* check), separate from ``coping_potential``, which
+        is *power*. ``None`` means unknown; only arousal reads it.
     """
 
     novelty: Optional[Union[NoveltyT, float]] = None
@@ -112,6 +117,7 @@ class Appraisal:
     coping_potential: Optional[Union[CopingT, float]] = None
     intrinsic_pleasantness: Optional[Union[PleasantnessT, float]] = None
     norm_compatibility: Optional[Union[NormT, float]] = None
+    control: Optional[Union[CopingT, float]] = None
 
     def to_float(self) -> _FloatAppraisal:
         """Return a normalised copy with all fields as floats in [0, 1].
@@ -146,6 +152,7 @@ class Appraisal:
             coping_potential=_convert("coping_potential", self.coping_potential),
             intrinsic_pleasantness=_convert("intrinsic_pleasantness", self.intrinsic_pleasantness),
             norm_compatibility=_convert("norm_compatibility", self.norm_compatibility),
+            control=_convert("control", self.control),
         )
 
     def to_dict(self) -> dict:
@@ -169,6 +176,7 @@ class _FloatAppraisal:
     coping_potential: float = 0.5
     intrinsic_pleasantness: float = 0.5
     norm_compatibility: float = 0.5
+    control: float = 0.5
 
 
 # ---------------------------------------------------------------------------
@@ -603,20 +611,39 @@ NEGATIVITY_NORM_WEIGHT: float = 0.5
 POTENCY_COPING_WEIGHT: float = 0.75
 POTENCY_AGENCY_WEIGHT: float = 0.25
 
-# Arousal starts at the midpoint; each check that is set moves it one signed
-# step (Scherer 2009, Table 1; provenance.py). Unset checks and the novelty and
-# relevance checks (orienting only) move nothing.
+# Arousal starts at the midpoint; each check that is set moves it by its signed
+# step times 2*|x - 0.5|, so nothing jumps at a threshold (Scherer 2009,
+# Table 1; provenance.py). Unset checks and the novelty and relevance checks
+# (orienting only) move nothing.
 AROUSAL_MIDPOINT: float = 0.5
-AROUSAL_VERY_LOW_COPING: float = 0.2
 AROUSAL_STEPS: dict[str, float] = {
     "unpleasant": 0.1,
     "pleasant": -0.1,
     "obstructive": 0.1,
     "conducive": -0.1,
-    "low_control": -0.2,
+    "norm_incompatible": 0.1,
+    "no_or_low_control": -0.2,
     "control_possible_low_power": 0.2,
-    "norm_checked": 0.1,
 }
+
+
+def _arousal_shift(appraisal: "Appraisal", f: _FloatAppraisal) -> float:
+    def scale(x: float) -> float:
+        return 2.0 * abs(x - 0.5)
+
+    steps = AROUSAL_STEPS
+    p, g, n = f.intrinsic_pleasantness, f.goal_congruence, f.norm_compatibility
+    shift = steps["unpleasant" if p < 0.5 else "pleasant"] * scale(p)
+    shift += steps["obstructive" if g < 0.5 else "conducive"] * scale(g)
+    if n < 0.5:
+        shift += steps["norm_incompatible"] * scale(n)
+    if appraisal.control is not None:
+        if f.control < 0.5:
+            shift += steps["no_or_low_control"] * scale(f.control)
+        elif f.coping_potential < 0.5:
+            shift += (steps["control_possible_low_power"]
+                      * scale(f.control) * scale(f.coping_potential))
+    return shift
 
 
 def appraisal_to_affect(appraisal: "Appraisal") -> "AffectState":
@@ -634,9 +661,9 @@ def appraisal_to_affect(appraisal: "Appraisal") -> "AffectState":
                                 violation (a separate channel)
     ``potency`` (also)          agency: self raises it, circumstance lowers it
     ``arousal``                 CPM efferent predictions: unpleasant,
-                                obstructive, very low coping and norm checks
-                                raise it; pleasant, conducive and low coping
-                                lower it
+                                obstructive and incompatible-norm checks and
+                                control with low power raise it; pleasant,
+                                conducive and no or low control lower it
     ==========================  ============================================
 
     The crux case falls straight out.  Take one obstructing event and vary
@@ -687,22 +714,7 @@ def appraisal_to_affect(appraisal: "Appraisal") -> "AffectState":
     # Each set check shifts the sympathetic/parasympathetic balance. Relevance
     # and novelty only orient, so they stay out. A check at 0.5 (unset or
     # medium) adds nothing.
-    steps = AROUSAL_STEPS
-    arousal = AROUSAL_MIDPOINT
-    if f.intrinsic_pleasantness < 0.5:
-        arousal += steps["unpleasant"]
-    elif f.intrinsic_pleasantness > 0.5:
-        arousal += steps["pleasant"]
-    if f.goal_congruence < 0.5:
-        arousal += steps["obstructive"]
-    elif f.goal_congruence > 0.5:
-        arousal += steps["conducive"]
-    if f.coping_potential <= AROUSAL_VERY_LOW_COPING:
-        arousal += steps["control_possible_low_power"]
-    elif f.coping_potential < 0.5:
-        arousal += steps["low_control"]
-    if f.norm_compatibility != 0.5:
-        arousal += steps["norm_checked"]
+    arousal = AROUSAL_MIDPOINT + _arousal_shift(appraisal, f)
 
     return AffectState(
         positivity=min(1.0, positivity),
