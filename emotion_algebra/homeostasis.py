@@ -48,7 +48,7 @@ the quantity a needs-driven agent minimises.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Dict
+from typing import Dict, Optional
 
 import numpy as np
 
@@ -191,10 +191,15 @@ def at_rest(
 def relax(
     state: AffectState,
     dt: float,
-    half_life: float = DEFAULT_HALF_LIFE,
-    toward: AffectState = SET_POINT,
+    half_life: Optional[float] = None,
+    toward: Optional[AffectState] = None,
+    *,
+    temperament: Temperament = BASELINE_TEMPERAMENT,
 ) -> AffectState:
     """Contract *state* toward the set point, halving the gap every *half_life*.
+
+    *toward* defaults to ``temperament.set_point`` and *half_life* to
+    ``temperament.resilience``; either, when passed, overrides the temperament.
 
     This is what :meth:`AffectState.decay` should mean.  Decaying toward the
     *origin* would drive an organism to a state it never occupies; decaying
@@ -205,6 +210,10 @@ def relax(
     ValueError
         If *dt* is negative or *half_life* is not positive.
     """
+    if toward is None:
+        toward = temperament.set_point
+    if half_life is None:
+        half_life = temperament.resilience
     if float(dt) < 0.0:
         raise ValueError(f"dt must be non-negative, got {dt!r}")
     if float(half_life) <= 0.0:
@@ -218,9 +227,14 @@ def relax(
 def perturb(
     state: AffectState,
     delta: Dict[str, float],
-    negativity_bias: float = NEGATIVITY_BIAS,
+    negativity_bias: Optional[float] = None,
+    *,
+    temperament: Temperament = BASELINE_TEMPERAMENT,
 ) -> AffectState:
     """Displace *state* by *delta*, applying the negativity bias.
+
+    *negativity_bias* defaults to ``temperament.negativity_bias``; when passed
+    it overrides the temperament.
 
     A push on ``negativity`` lands harder than an equal push on ``positivity`` —
     that is the bias, and it is why one insult outweighs one compliment.
@@ -231,6 +245,8 @@ def perturb(
     ValueError
         If *delta* names an axis that does not exist.
     """
+    if negativity_bias is None:
+        negativity_bias = temperament.negativity_bias
     unknown = set(delta) - set(CORE_AXES)
     if unknown:
         raise ValueError(f"unknown axes: {sorted(unknown)}")

@@ -112,11 +112,7 @@ class Agent:
 
     def tick(self, dt):
         """Time passes. Feelings fade — toward rest, not toward nothing."""
-        self.state = relax(
-            self.state, dt=dt,
-            half_life=self.temperament.resilience,
-            toward=self.temperament.set_point,
-        )
+        self.state = relax(self.state, dt=dt, temperament=self.temperament)
 
     def perceive(self, event: Appraisal, weight=0.5):
         """Something happened. Appraise it, and let it move you."""
@@ -160,10 +156,25 @@ anxious = Temperament(
     negativity_bias=2.0,       # and bad news lands twice as hard
 )
 ```
-An anxious agent rests at *lower control* and *higher expected surprise*. Give it
-the same bad news as the cheerful one and it will land harder, and take five
-times as long to come back. You didn't script that, it falls out of where its
-attractor is.
+Pass the temperament to `relax` and `perturb`. `relax` falls toward
+`temperament.set_point` and halves the gap every `temperament.resilience`
+seconds. `perturb` multiplies a push on negativity by
+`temperament.negativity_bias`.
+
+```python
+from emotion_algebra import perturb
+
+bad_news = {"negativity": 0.2}
+cheerful_hit = perturb(cheerful.set_point, bad_news, temperament=cheerful)
+anxious_hit = perturb(anxious.set_point, bad_news, temperament=anxious)
+
+cheerful_hit.negativity - cheerful.set_point.negativity   # 0.30  (bias 1.5)
+anxious_hit.negativity - anxious.set_point.negativity     # 0.40  (bias 2.0)
+```
+The same bad news lands harder on the anxious agent, and it takes five times as
+long to come back (900 s against 180 s). An anxious agent also rests at *lower
+control* and *higher expected surprise*. You did not script any of that. It
+follows from the temperament.
 
 ## Bad news lands harder than good news
 
