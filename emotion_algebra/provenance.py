@@ -553,7 +553,7 @@ register_constant(
 register_constant(
     "appraisal.POTENCY_AGENCY_WEIGHT", 0.25, Provenance.CALIBRATED,
     cite=_TWO_CHANNEL_SRC + "Cause: agent (Table 2: PRIDE, SHAME, GUILT self; "
-    "RAGE/HOA, CON/SCO other; SAD/DEJ, DESPAIR nat/cha).",
+    "RAGE/HOA, CON/SCO other; DESPAIR oth/nat; ANX/WOR, FEAR oth/nat).",
     note="ASSUMED magnitude and agent scale (self=1.0, other=0.5, "
          "circumstance=0.0): the table lists agents but does not rank them by "
          "power. " + _ORDINAL,

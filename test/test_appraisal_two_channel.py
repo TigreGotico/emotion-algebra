@@ -33,8 +33,11 @@ def _lvl(x):
 # Each row: levels copied from Scherer 1993 Table 2.
 #   pleas = intrinsic pleasantness; cond = conduciveness (obstruct = low,
 #   conducive = high, v conducive = v high); power/control/adjust = coping
-#   potential checks; agent: self=1.0, other=0.5, oth/nat=0.25 (other or nature),
-#   nat/cha=0.0; ext/int = compatibility with external/internal standards.
+#   potential checks; agent = the "Cause: Agent" row only (not "Cause:
+#   Motive"): self=1.0, other=0.5, oth/nat (other or nature) = 0.25, the
+#   midpoint of other (0.5) and circumstance (0.0); "open" leaves the field
+#   at its neutral default (None). ext/int = compatibility with
+#   external/internal standards.
 ROWS = {
     # p. 332
     "ENJ/HAP": dict(pleas="high", cond="high", control="open", power="open",
@@ -46,19 +49,19 @@ ROWS = {
     "CON/SCO": dict(pleas="open", cond="open", control="high", power="low",
                     adjust="high", agent=0.5, ext="v low", int_="v low"),
     "SAD/DEJ": dict(pleas="open", cond="low", control="v low", power="v low",
-                    adjust="medium", agent=0.0, ext="open", int_="open"),
+                    adjust="medium", agent=None, ext="open", int_="open"),
     "DESPAIR": dict(pleas="open", cond="low", control="v low", power="v low",
-                    adjust="high", agent=0.0, ext="open", int_="open"),
+                    adjust="v low", agent=0.25, ext="open", int_="open"),
     "ANX/WOR": dict(pleas="open", cond="low", control="open", power="low",
                     adjust="medium", agent=0.25, ext="open", int_="open"),
     # p. 333
-    "FEAR": dict(pleas="low", cond="low", control="v low", power="v low",
+    "FEAR": dict(pleas="low", cond="low", control="open", power="v low",
                  adjust="low", agent=0.25, ext="open", int_="open"),
     "RAGE/HOA": dict(pleas="open", cond="low", control="high", power="high",
                      adjust="high", agent=0.5, ext="open", int_="open"),
     "SHAME": dict(pleas="open", cond="open", control="open", power="open",
                   adjust="medium", agent=1.0, ext="open", int_="v low"),
-    "GUILT": dict(pleas="open", cond="open", control="open", power="open",
+    "GUILT": dict(pleas="open", cond="high", control="open", power="open",
                   adjust="medium", agent=1.0, ext="v low", int_="v low"),
     "PRIDE": dict(pleas="open", cond="high", control="open", power="open",
                   adjust="high", agent=1.0, ext="high", int_="v high"),
@@ -66,7 +69,7 @@ ROWS = {
                      power="medium", adjust="high", agent=None, ext="open",
                      int_="open"),
     "IRR/COA": dict(pleas="open", cond="low", control="high", power="medium",
-                    adjust="high", agent=0.5, ext="low", int_="low"),
+                    adjust="high", agent=None, ext="low", int_="low"),
 }
 
 
@@ -93,7 +96,7 @@ def test_positive_emotions_have_more_positivity(name):
 
 @pytest.mark.parametrize("name", [
     "DISP/DISG", "CON/SCO", "SAD/DEJ", "DESPAIR", "ANX/WOR", "FEAR",
-    "RAGE/HOA", "SHAME", "GUILT", "IRR/COA",
+    "RAGE/HOA", "SHAME", "IRR/COA",
 ])
 def test_negative_emotions_have_more_negativity(name):
     a = affect(name)
@@ -112,6 +115,13 @@ def test_low_power_emotions_have_potency_below_neutral(name):
 def test_high_control_emotions_have_potency_above_neutral(name):
     # Table 2: control and adjustment high.
     assert affect(name).potency > 0.0
+
+
+def test_guilt_is_mixed():
+    # Table 2 p. 333: conduciveness high, internal and external standards v low.
+    a = affect("GUILT")
+    assert a.positivity > 0.0
+    assert a.negativity > a.positivity
 
 
 def test_rage_is_more_potent_than_fear():
