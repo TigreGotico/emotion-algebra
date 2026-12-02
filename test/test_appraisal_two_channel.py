@@ -40,35 +40,35 @@ def _lvl(x):
 #   external/internal standards.
 ROWS = {
     # p. 332
-    "ENJ/HAP": dict(pleas="high", cond="high", control="open", power="open",
+    "ENJ/HAP": dict(urgency="v low", pleas="high", cond="high", control="open", power="open",
                     adjust="high", agent=None, ext="open", int_="open"),
-    "ELA/JOY": dict(pleas="open", cond="v high", control="open", power="open",
+    "ELA/JOY": dict(urgency="low", pleas="open", cond="v high", control="open", power="open",
                     adjust="medium", agent=None, ext="open", int_="open"),
-    "DISP/DISG": dict(pleas="v low", cond="open", control="open", power="open",
+    "DISP/DISG": dict(urgency="medium", pleas="v low", cond="open", control="open", power="open",
                       adjust="open", agent=None, ext="open", int_="open"),
-    "CON/SCO": dict(pleas="open", cond="open", control="high", power="low",
+    "CON/SCO": dict(urgency="low", pleas="open", cond="open", control="high", power="low",
                     adjust="high", agent=0.5, ext="v low", int_="v low"),
-    "SAD/DEJ": dict(pleas="open", cond="low", control="v low", power="v low",
+    "SAD/DEJ": dict(urgency="low", pleas="open", cond="low", control="v low", power="v low",
                     adjust="medium", agent=None, ext="open", int_="open"),
-    "DESPAIR": dict(pleas="open", cond="low", control="v low", power="v low",
+    "DESPAIR": dict(urgency="high", pleas="open", cond="low", control="v low", power="v low",
                     adjust="v low", agent=0.25, ext="open", int_="open"),
-    "ANX/WOR": dict(pleas="open", cond="low", control="open", power="low",
+    "ANX/WOR": dict(urgency="medium", pleas="open", cond="low", control="open", power="low",
                     adjust="medium", agent=0.25, ext="open", int_="open"),
     # p. 333
-    "FEAR": dict(pleas="low", cond="low", control="open", power="v low",
+    "FEAR": dict(urgency="v high", pleas="low", cond="low", control="open", power="v low",
                  adjust="low", agent=0.25, ext="open", int_="open"),
-    "RAGE/HOA": dict(pleas="open", cond="low", control="high", power="high",
+    "RAGE/HOA": dict(urgency="high", pleas="open", cond="low", control="high", power="high",
                      adjust="high", agent=0.5, ext="open", int_="open"),
-    "SHAME": dict(pleas="open", cond="open", control="open", power="open",
+    "SHAME": dict(urgency="high", pleas="open", cond="open", control="open", power="open",
                   adjust="medium", agent=1.0, ext="open", int_="v low"),
-    "GUILT": dict(pleas="open", cond="high", control="open", power="open",
+    "GUILT": dict(urgency="medium", pleas="open", cond="high", control="open", power="open",
                   adjust="medium", agent=1.0, ext="v low", int_="v low"),
-    "PRIDE": dict(pleas="open", cond="high", control="open", power="open",
+    "PRIDE": dict(urgency="low", pleas="open", cond="high", control="open", power="open",
                   adjust="high", agent=1.0, ext="high", int_="v high"),
-    "BORE/IND": dict(pleas="open", cond="open", control="medium",
+    "BORE/IND": dict(urgency="low", pleas="open", cond="open", control="medium",
                      power="medium", adjust="high", agent=None, ext="open",
                      int_="open"),
-    "IRR/COA": dict(pleas="open", cond="low", control="high", power="medium",
+    "IRR/COA": dict(urgency="medium", pleas="open", cond="low", control="high", power="medium",
                     adjust="high", agent=None, ext="low", int_="low"),
 }
 
@@ -80,6 +80,7 @@ def appraisal_for(name):
         intrinsic_pleasantness=_lvl(r["pleas"]),
         coping_potential=_mean(r["control"], r["power"], r["adjust"]),
         control=_lvl(r["control"]),
+        urgency=_lvl(r["urgency"]),
         agency=r["agent"],
         norm_compatibility=_mean(r["ext"], r["int_"]),
     )
@@ -181,6 +182,7 @@ _PERTURB = {
     "intrinsic_pleasantness": ("positivity", 0.9),
     "norm_compatibility": ("negativity", 0.1),
     "control": ("arousal", 0.1),
+    "urgency": (None, 0.9),          # scales the obstructive step only
 }
 
 
@@ -247,10 +249,6 @@ def test_novelty_alone_leaves_arousal_at_midpoint():
     assert appraisal_to_affect(Appraisal(novelty=0.9)).arousal == MID
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "Banse & Scherer 1996 Table 2 p. 617 puts grief/desperation above "
-    "sadness/dejection. Table 1 separates them only by urgency, and Appraisal "
-    "has no urgency check, so both get the same arousal."))
 def test_despair_is_more_aroused_than_sadness():
     assert affect("DESPAIR").arousal > affect("SAD/DEJ").arousal
 
@@ -266,6 +264,10 @@ def test_despair_is_more_aroused_than_sadness():
     (dict(control=0.9), 0),                   # power unset: balance
     (dict(norm_compatibility=0.1), +1),       # incompatible: ergotropic shift
     (dict(norm_compatibility=0.9), 0),        # met: net sign not fixed
+    (dict(goal_congruence=0.1, urgency=0.9), +1),   # urgency + obstructive
+    (dict(goal_congruence=0.1, urgency=0.1), +1),   # low urgency: smaller step
+    (dict(urgency=0.9), 0),                   # urgency alone: no step
+    (dict(goal_congruence=0.9, urgency=0.9), -1),   # conducive: urgency unused
 ])
 def test_each_check_moves_arousal_in_its_cited_direction(kwargs, direction):
     got = appraisal_to_affect(Appraisal(**kwargs)).arousal
@@ -289,6 +291,8 @@ def _arousal(**kw):
     ("control", {}, 0.2),
     ("control", {"coping_potential": 0.1}, 0.2),
     ("coping_potential", {"control": 0.9}, 0.2),
+    ("urgency", {"goal_congruence": 0.0}, 0.1),
+    ("goal_congruence", {"urgency": 0.7}, 0.1),
 ])
 def test_arousal_has_no_jump(vary, fixed, step):
     # A 0.02 change of one check moves arousal by at most step * 0.04.
@@ -307,3 +311,59 @@ def test_classic_sadness_appraisal_is_not_terror():
     with_control = appraisal_to_affect(Appraisal(**sad, control="low"))
     assert dominant(with_control) != "terror"
     assert with_control.arousal < MID
+
+
+def test_urgency_scales_the_obstructive_step():
+    # Scherer 2009 Table 1: urgency + obstructive gives the ergotropic shift.
+    # A step in proportion to urgency: 0.1 * 1.0 * urgency above the midpoint.
+    for u in (0.0, 0.3, 0.7, 1.0):
+        assert _arousal(goal_congruence=0.0, urgency=u) == pytest.approx(MID + 0.1 * u)
+
+
+def test_low_urgency_gives_no_extra_step():
+    # Table 1 states no effect for low urgency: zero urgency adds nothing.
+    assert _arousal(goal_congruence=0.0, urgency=0.0) == MID
+
+
+def test_urgency_accepts_categories_and_round_trips():
+    assert _arousal(goal_congruence=0.0, urgency="high") == pytest.approx(MID + 0.1)
+    assert _arousal(goal_congruence=0.0, urgency="low") == MID
+    a = Appraisal(urgency=0.7)
+    assert Appraisal.from_dict(a.to_dict()) == a
+    with pytest.raises(ValueError):
+        Appraisal(urgency="medium").to_float()
+
+
+def _arousal_without_urgency(a):
+    # The unset-urgency arousal, written out from the PR 39 rules.
+    def sc(x):
+        return 2 * abs(x - 0.5)
+
+    def v(x, d=0.5):
+        return d if x is None else x
+    p, g, n = (v(a.intrinsic_pleasantness), v(a.goal_congruence),
+               v(a.norm_compatibility))
+    out = 0.5 + (0.1 if p < 0.5 else -0.1) * sc(p)
+    out += (0.1 if g < 0.5 else -0.1) * sc(g)
+    if n < 0.5:
+        out += 0.1 * sc(n)
+    if a.control is not None:
+        c, cp = a.control, v(a.coping_potential)
+        if c < 0.5:
+            out -= 0.2 * sc(c)
+        elif cp < 0.5:
+            out += 0.2 * sc(c) * sc(cp)
+    return out
+
+
+def test_unset_urgency_equals_the_previous_arousal():
+    import random
+    rng = random.Random(39)
+
+    def maybe():
+        return rng.choice([None, rng.random()])
+    for _ in range(10):
+        a = Appraisal(intrinsic_pleasantness=maybe(), goal_congruence=maybe(),
+                      norm_compatibility=maybe(), control=maybe(),
+                      coping_potential=maybe())
+        assert appraisal_to_affect(a).arousal == pytest.approx(_arousal_without_urgency(a))

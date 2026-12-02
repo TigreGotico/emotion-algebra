@@ -34,6 +34,7 @@ whether the organism believes it can cope. That flip is the model's whole point.
 | `agency` | `self` / `other` / `circumstance` | who caused it |
 | `coping_potential` | `high` / `low` | can I act on it |
 | `control` | `high` / `low` | can anyone control it (arousal only) |
+| `urgency` | `high` / `low` | how urgently the event demands a reaction (arousal only) |
 
 `Agency` is a `StrEnum`, so it compares equal to its string value and serializes
 cleanly, `agency=Agency.OTHER` and `agency="other"` are interchangeable.
@@ -89,7 +90,7 @@ identity, and it is the strongest argument for these axes over any others.
 | `potency` | **coping potential**, centred and signed |
 | `unpredictability` | **novelty** |
 | `positivity`/`negativity` | goal congruence, tempered by intrinsic pleasantness |
-| `arousal` | CPM checks, each step scaled by distance from neutral: unpleasant, obstructive, incompatible norms, and control with low power raise it; pleasant, conducive and no or low control lower it. Control steps need `control` set |
+| `arousal` | CPM checks, each step scaled by distance from neutral: unpleasant, obstructive, incompatible norms, and control with low power raise it; pleasant, conducive and no or low control lower it. Control steps need `control` set. `urgency` scales the obstructive step in proportion; unset, the full step applies |
 
 ```python
 from emotion_algebra import Appraisal, dominant

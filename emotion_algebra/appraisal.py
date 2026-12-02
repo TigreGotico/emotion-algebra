@@ -77,6 +77,7 @@ _FIELD_CATEGORICAL: dict[str, dict[str, float]] = {
     "intrinsic_pleasantness": {"pleasant": 1.0, "unpleasant": 0.0},
     "norm_compatibility":     {"compatible": 1.0, "incompatible": 0.0},
     "control":                {"high": 1.0, "low": 0.0},
+    "urgency":                {"high": 1.0, "low": 0.0},
 }
 
 
@@ -108,6 +109,10 @@ class Appraisal:
         Whether human agents can control the event or its consequences
         (Scherer's *control* check), separate from ``coping_potential``, which
         is *power*. ``None`` means unknown; only arousal reads it.
+    urgency:
+        How urgently the event demands a reaction (Scherer's *urgency* check,
+        0.0-1.0). ``None`` means unknown; only arousal reads it, by scaling
+        the obstructive step.
     """
 
     novelty: Optional[Union[NoveltyT, float]] = None
@@ -118,6 +123,7 @@ class Appraisal:
     intrinsic_pleasantness: Optional[Union[PleasantnessT, float]] = None
     norm_compatibility: Optional[Union[NormT, float]] = None
     control: Optional[Union[CopingT, float]] = None
+    urgency: Optional[Union[CopingT, float]] = None
 
     def to_float(self) -> _FloatAppraisal:
         """Return a normalised copy with all fields as floats in [0, 1].
@@ -153,6 +159,7 @@ class Appraisal:
             intrinsic_pleasantness=_convert("intrinsic_pleasantness", self.intrinsic_pleasantness),
             norm_compatibility=_convert("norm_compatibility", self.norm_compatibility),
             control=_convert("control", self.control),
+            urgency=_convert("urgency", self.urgency),
         )
 
     def to_dict(self) -> dict:
@@ -177,6 +184,7 @@ class _FloatAppraisal:
     intrinsic_pleasantness: float = 0.5
     norm_compatibility: float = 0.5
     control: float = 0.5
+    urgency: float = 0.5
 
 
 # ---------------------------------------------------------------------------
@@ -634,7 +642,13 @@ def _arousal_shift(appraisal: "Appraisal", f: _FloatAppraisal) -> float:
     steps = AROUSAL_STEPS
     p, g, n = f.intrinsic_pleasantness, f.goal_congruence, f.norm_compatibility
     shift = steps["unpleasant" if p < 0.5 else "pleasant"] * scale(p)
-    shift += steps["obstructive" if g < 0.5 else "conducive"] * scale(g)
+    if g < 0.5:
+        # Table 1 "urgency + obstructive": the step grows with urgency. With
+        # urgency unset the full step applies.
+        urgency = 1.0 if appraisal.urgency is None else f.urgency
+        shift += steps["obstructive"] * scale(g) * urgency
+    else:
+        shift += steps["conducive"] * scale(g)
     if n < 0.5:
         shift += steps["norm_incompatible"] * scale(n)
     if appraisal.control is not None:
@@ -663,7 +677,8 @@ def appraisal_to_affect(appraisal: "Appraisal") -> "AffectState":
     ``arousal``                 CPM efferent predictions: unpleasant,
                                 obstructive and incompatible-norm checks and
                                 control with low power raise it; pleasant,
-                                conducive and no or low control lower it
+                                conducive and no or low control lower it;
+                                urgency scales the obstructive step
     ==========================  ============================================
 
     The crux case falls straight out.  Take one obstructing event and vary
