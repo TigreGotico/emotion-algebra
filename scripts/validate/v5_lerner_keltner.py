@@ -57,7 +57,8 @@ certainty-mediated effect.
 
 The parts that are **not** stipulated, and could have failed:
 
-* that the appraisal layer puts anger and fear at *identical* valence and arousal
+* that the appraisal layer puts anger and fear at *identical* valence and both
+  above the arousal midpoint, with arousal differing far less than risk
   (built long before this test, from Scherer's checks);
 * that anger consequently lands **next to happiness** on risk despite opposite
   valence;
@@ -143,11 +144,12 @@ def main() -> int:
     print("\n3. Valence CANNOT explain it")
     dv = abs(states["anger"].valence - states["fear"].valence)
     da = abs(states["anger"].arousal - states["fear"].arousal)
-    p3 = dv < 0.05 and da < 0.05
+    p3 = (dv < 0.05 and da < d_fear
+          and min(states["anger"].arousal, states["fear"].arousal) > 0.5)
     print(f"   anger vs fear: |dvalence| = {dv:.3f}, |darousal| = {da:.3f}")
-    print(f"   -> identical on both, yet their risk judgements differ by "
+    print(f"   -> same valence, both activated, yet risk judgements differ by "
           f"{d_fear:.3f} ... {'PASS' if p3 else 'FAIL'}")
-    print("   A valence/arousal model predicts NO difference here. It is wrong.")
+    print("   Valence and arousal barely separate them; control and certainty do.")
     ok &= p3
 
     # --- 4. mediation: ablate potency, the effect must vanish --------------
@@ -186,8 +188,8 @@ def main() -> int:
     if ok:
         print("REPRODUCED. The model predicts Lerner & Keltner's result, and for")
         print("their reason: the effect is carried by control and certainty, not")
-        print("by valence. Anger and fear are identical in valence and arousal")
-        print("here, so no valence/arousal model can produce this at all.")
+        print("by valence. Anger and fear share valence and are both activated")
+        print("here, so valence and arousal alone cannot produce this.")
     else:
         print("NOT REPRODUCED. The model fails a causally-mediated, heavily-")
         print("replicated behavioural result. The model is wrong, not the test.")

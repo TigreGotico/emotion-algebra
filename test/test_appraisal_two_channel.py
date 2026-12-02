@@ -173,7 +173,7 @@ def test_neutral_pleasantness_and_goal_give_no_valence():
 
 _PERTURB = {
     "novelty": ("unpredictability", 0.9),
-    "goal_relevance": ("arousal", 0.9),
+    "goal_relevance": (None, 0.9),   # moves no axis; see the arousal tests below
     "goal_congruence": ("positivity", 0.9),
     "agency": ("potency", 1.0),
     "coping_potential": ("potency", 0.9),
@@ -189,6 +189,10 @@ def test_every_field_is_covered_by_the_perturbation_table():
 @pytest.mark.parametrize("field", sorted(_PERTURB))
 def test_every_field_changes_the_output(field):
     axis, value = _PERTURB[field]
+    if axis is None:
+        base = appraisal_to_affect(Appraisal())
+        assert appraisal_to_affect(Appraisal(**{field: value})) == base
+        return
     base = appraisal_to_affect(Appraisal())
     moved = appraisal_to_affect(Appraisal(**{field: value}))
     assert getattr(moved, axis) != getattr(base, axis)
@@ -198,3 +202,65 @@ def test_agency_alone_moves_potency_toward_the_agent():
     low = appraisal_to_affect(Appraisal(agency="circumstance")).potency
     high = appraisal_to_affect(Appraisal(agency="self")).potency
     assert low < 0.0 < high
+
+
+# --- Arousal follows the CPM checks (Scherer 2009, Phil Trans R Soc B 364,
+# Table 1, efferent predictions per check), not goal relevance. Directions:
+# unpleasant up / pleasant down; conducive down; obstructive up (ergotropic);
+# no or low control down (trophotropic); control possible with low power up
+# (extreme ergotropic); norm met or violated up. Midpoint is 0.5.
+MID = 0.5
+
+
+@pytest.mark.parametrize("name", ["SAD/DEJ"])
+def test_sadness_arousal_is_below_midpoint(name):
+    # Obstructive (+) but low power and control (trophotropic dominance, -).
+    assert affect(name).arousal < MID
+
+
+@pytest.mark.parametrize("name", ["RAGE/HOA", "FEAR", "DESPAIR"])
+def test_rage_fear_despair_arousal_is_above_midpoint(name):
+    assert affect(name).arousal > MID
+
+
+def test_bore_has_no_arousal_direction():
+    # Table 1 gives no arousal direction for medium control and power, and
+    # BORE/IND has no pleasantness, conduciveness or norm entry.
+    assert affect("BORE/IND").arousal == MID
+
+
+def test_goal_relevance_alone_leaves_arousal_at_midpoint():
+    # Scherer & Meuleman 2013 Table 1: relevance is High for joy, rage, fear
+    # and sadness alike, so it cannot set arousal.
+    for v in (0.0, 0.1, 0.9, 1.0, "relevant", "irrelevant"):
+        assert appraisal_to_affect(Appraisal(goal_relevance=v)).arousal == MID
+
+
+def test_unset_checks_leave_arousal_at_midpoint():
+    assert appraisal_to_affect(Appraisal()).arousal == MID
+
+
+def test_novelty_alone_leaves_arousal_at_midpoint():
+    # Table 1: novelty is orienting, with no arousal direction.
+    assert appraisal_to_affect(Appraisal(novelty=0.9)).arousal == MID
+
+
+def test_despair_is_more_aroused_than_sadness():
+    # Banse & Scherer 1996 Table 2 p. 617: sadness/dejection intensity and
+    # speech rate down; grief/desperation intensity and speech rate up.
+    assert affect("DESPAIR").arousal > affect("SAD/DEJ").arousal
+
+
+@pytest.mark.parametrize("kwargs, direction", [
+    (dict(intrinsic_pleasantness=0.1), +1),   # unpleasant: defense response
+    (dict(intrinsic_pleasantness=0.9), -1),   # pleasant
+    (dict(goal_congruence=0.9), -1),          # conducive: trophotropic
+    (dict(goal_congruence=0.1), +1),          # obstructive: ergotropic
+    (dict(coping_potential=0.3), -1),         # low control: trophotropic
+    (dict(coping_potential=0.1), +1),         # control possible, low power
+    (dict(norm_compatibility=0.9), +1),       # met: ergotropic shift
+    (dict(norm_compatibility=0.1), +1),       # violated: ergotropic shift
+])
+def test_each_check_moves_arousal_in_its_cited_direction(kwargs, direction):
+    got = appraisal_to_affect(Appraisal(**kwargs)).arousal
+    assert (got - MID) * direction > 0

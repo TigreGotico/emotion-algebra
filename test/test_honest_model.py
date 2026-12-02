@@ -528,7 +528,11 @@ class TestLernerKeltner:
         # They are IDENTICAL on both — yet judge risk completely differently.
         anger, fear = states["anger"], states["fear"]
         assert anger.valence == pytest.approx(fear.valence, abs=0.01)
-        assert anger.arousal == pytest.approx(fear.arousal, abs=0.01)
+        # Both are activated (obstructive goal check, Scherer 2009 Table 1:
+        # ergotropic shift); arousal differs far less than the risk judgement.
+        assert anger.arousal > 0.5 and fear.arousal > 0.5
+        assert (abs(anger.arousal - fear.arousal)
+                < abs(self._risk(anger) - self._risk(fear)))
         assert abs(self._risk(anger) - self._risk(fear)) > 0.5
 
     def test_the_effect_is_mediated_by_potency(self, states):

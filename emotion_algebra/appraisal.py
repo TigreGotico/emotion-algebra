@@ -603,6 +603,21 @@ NEGATIVITY_NORM_WEIGHT: float = 0.5
 POTENCY_COPING_WEIGHT: float = 0.75
 POTENCY_AGENCY_WEIGHT: float = 0.25
 
+# Arousal starts at the midpoint; each check that is set moves it one signed
+# step (Scherer 2009, Table 1; provenance.py). Unset checks and the novelty and
+# relevance checks (orienting only) move nothing.
+AROUSAL_MIDPOINT: float = 0.5
+AROUSAL_VERY_LOW_COPING: float = 0.2
+AROUSAL_STEPS: dict[str, float] = {
+    "unpleasant": 0.1,
+    "pleasant": -0.1,
+    "obstructive": 0.1,
+    "conducive": -0.1,
+    "low_control": -0.2,
+    "control_possible_low_power": 0.2,
+    "norm_checked": 0.1,
+}
+
 
 def appraisal_to_affect(appraisal: "Appraisal") -> "AffectState":
     """Map a cognitive :class:`Appraisal` onto the affect core.
@@ -618,7 +633,10 @@ def appraisal_to_affect(appraisal: "Appraisal") -> "AffectState":
     ``negativity``              goal obstruction, unpleasantness and norm
                                 violation (a separate channel)
     ``potency`` (also)          agency: self raises it, circumstance lowers it
-    ``arousal``                 goal relevance -- how much is at stake
+    ``arousal``                 CPM efferent predictions: unpleasant,
+                                obstructive, very low coping and norm checks
+                                raise it; pleasant, conducive and low coping
+                                lower it
     ==========================  ============================================
 
     The crux case falls straight out.  Take one obstructing event and vary
@@ -666,8 +684,25 @@ def appraisal_to_affect(appraisal: "Appraisal") -> "AffectState":
         + NEGATIVITY_NORM_WEIGHT * max(0.0, 1.0 - 2.0 * f.norm_compatibility)
     )
 
-    # Relevance is what is at stake, and stakes are what activate you.
-    arousal = f.goal_relevance
+    # Each set check shifts the sympathetic/parasympathetic balance. Relevance
+    # and novelty only orient, so they stay out. A check at 0.5 (unset or
+    # medium) adds nothing.
+    steps = AROUSAL_STEPS
+    arousal = AROUSAL_MIDPOINT
+    if f.intrinsic_pleasantness < 0.5:
+        arousal += steps["unpleasant"]
+    elif f.intrinsic_pleasantness > 0.5:
+        arousal += steps["pleasant"]
+    if f.goal_congruence < 0.5:
+        arousal += steps["obstructive"]
+    elif f.goal_congruence > 0.5:
+        arousal += steps["conducive"]
+    if f.coping_potential <= AROUSAL_VERY_LOW_COPING:
+        arousal += steps["control_possible_low_power"]
+    elif f.coping_potential < 0.5:
+        arousal += steps["low_control"]
+    if f.norm_compatibility != 0.5:
+        arousal += steps["norm_checked"]
 
     return AffectState(
         positivity=min(1.0, positivity),

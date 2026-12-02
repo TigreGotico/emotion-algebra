@@ -558,3 +558,44 @@ register_constant(
          "circumstance=0.0): the table lists agents but does not rank them by "
          "power. " + _ORDINAL,
 )
+
+_CPM_SRC = (
+    "Scherer (2009), Phil Trans R Soc B 364:3459, Table 1 (CPM efferent "
+    "predictions, adapted from Scherer 2001). "
+)
+register_constant(
+    "appraisal.AROUSAL_MIDPOINT", 0.5, Provenance.CALIBRATED,
+    cite=_CPM_SRC + "Table 1 gives directions of change, not a level.",
+    note="ASSUMED: neutral arousal is the middle of [0, 1].",
+)
+register_constant(
+    "appraisal.AROUSAL_VERY_LOW_COPING", 0.2, Provenance.CALIBRATED,
+    cite=_CPM_SRC + "'control possible/low power: extreme ergotropic "
+    "dominance' versus 'no or low control: trophotropic dominance'.",
+    note="ASSUMED boundary: the single coping scalar cannot split control from "
+         "power, so very low coping (the 'v low' level, 0.1, in "
+         "test/test_appraisal_two_channel.py) stands for control possible with "
+         "low power, and low coping for no or low control. " + _ORDINAL,
+)
+register_constant(
+    "appraisal.AROUSAL_STEPS", {
+        "unpleasant": 0.1, "pleasant": -0.1, "obstructive": 0.1,
+        "conducive": -0.1, "low_control": -0.2,
+        "control_possible_low_power": 0.2, "norm_checked": 0.1,
+    }, Provenance.CALIBRATED,
+    cite=_CPM_SRC + "Direction per check. unpleasant: 'defense response, heart "
+    "rate acceleration' (up); pleasant: 'heart rate deceleration' (down); "
+    "conducive: 'trophotropic shift, rest and recovery' (down); obstructive: "
+    "'ergotropic shift, preparation for action' (up, with urgency assumed); "
+    "no or low control: 'trophotropic dominance' (down); control possible/low "
+    "power: 'extreme ergotropic dominance' (up); norm requirements met or "
+    "incompatible: 'ergotropic shift' (up in both cases). Novelty and "
+    "relevance: orienting response, no arousal direction. Scherer & Meuleman "
+    "(2013), PLOS ONE, Table 1: goal relevance is high for joy, rage, fear and "
+    "sadness alike. Banse & Scherer (1996), JPSP 70, Table 2 p. 617: "
+    "sadness/dejection intensity and speech rate down, grief/desperation up.",
+    note="ASSUMED: step size. The sources give the direction of each check, "
+         "not its size. The CPM urgency check has no Appraisal field, so every "
+         "obstructive event counts as urgent. 'High control/high power' moves "
+         "toward balance, so high coping adds nothing.",
+)
