@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.5.2a1](https://github.com/TigreGotico/emotion-algebra/tree/3.5.2a1) (2026-12-02)
+
+[Full Changelog](https://github.com/TigreGotico/emotion-algebra/compare/3.5.1a1...3.5.2a1)
+
+**Merged pull requests:**
+
+- fix: appraisal\_to\_affect keeps positivity and negativity as two channels [\#34](https://github.com/TigreGotico/emotion-algebra/pull/34) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.5.1a1](https://github.com/TigreGotico/emotion-algebra/tree/3.5.1a1) (2026-12-02)
 
 [Full Changelog](https://github.com/TigreGotico/emotion-algebra/compare/3.5.0a4...3.5.1a1)
