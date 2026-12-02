@@ -337,7 +337,7 @@ network. `neural.py:affect_from_features`
 
 ### `DeepMojiONNXAdapter`
 
-Canonical neural text-to-emotion engine wrapping `deepmoji-onnx`. Core dependency, always available. `deepmoji.py:DeepMojiONNXAdapter`
+Canonical neural text-to-emotion engine wrapping `deepmoji-onnx`. Needs the `neural` extra (`uv pip install "emotion-algebra[neural]"`). `deepmoji.py:DeepMojiONNXAdapter`
 
 | Method | Returns | Description |
 |--------|---------|-------------|

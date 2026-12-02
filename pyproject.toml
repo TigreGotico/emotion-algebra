@@ -5,17 +5,20 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "emotion-algebra"
 dynamic = ["version"]
-description = "Emotion algebra based on Plutchik's Wheel and Cambria's Hourglass of Emotions — signed integer arithmetic over a 4-axis affective space"
+description = "A 5-axis float affect state (positivity, negativity, potency, arousal, unpredictability) with homeostasis, appraisal and action readiness"
 license = { text = "Apache-2.0" }
 authors = [{ name = "jarbasAI", email = "jarbasai@mailfence.com" }]
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
     "numpy",
-    "deepmoji-onnx>=0.1.0",
 ]
 
 [project.optional-dependencies]
+# DeepMoji text-to-affect encoder (English text layer).
+neural = [
+    "deepmoji-onnx>=0.1.0",
+]
 viz = [
     "matplotlib",
 ]
@@ -27,10 +30,12 @@ multilingual = [
     "huggingface-hub",
 ]
 all = [
+    "emotion-algebra[neural]",
     "emotion-algebra[viz]",
     "emotion-algebra[multilingual]",
 ]
 test = [
+    "emotion-algebra[neural]",
     "emotion-algebra[viz]",
     "emotion-algebra[multilingual]",
     "pytest",

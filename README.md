@@ -29,6 +29,7 @@ pip install emotion-algebra
 | Extra | Adds |
 | --- | --- |
 | `emotion-algebra[viz]` | plots (matplotlib) |
+| `emotion-algebra[neural]` | English text layer (DeepMoji encoder) |
 
 Requires Python 3.10+.
 

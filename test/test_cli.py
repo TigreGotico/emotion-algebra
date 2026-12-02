@@ -1,15 +1,30 @@
 """Tests for emotion_algebra.__main__ — CLI entry point."""
 import json
+import os
 import subprocess
 import sys
+from pathlib import Path
+
 import pytest
+
+import emotion_algebra
+
+# Subprocesses import the same emotion_algebra the test process imported
+# (the installed package in CI, the source tree otherwise).
+ENV = {
+    **os.environ,
+    "PYTHONPATH": os.pathsep.join(
+        [str(Path(emotion_algebra.__file__).resolve().parent.parent)]
+        + os.environ.get("PYTHONPATH", "").split(os.pathsep)
+    ),
+}
 
 
 def run(*args):
     """Run the CLI and return (returncode, stdout, stderr)."""
     result = subprocess.run(
         [sys.executable, "-m", "emotion_algebra"] + list(args),
-        capture_output=True, text=True,
+        capture_output=True, text=True, env=ENV,
     )
     return result.returncode, result.stdout, result.stderr
 
@@ -291,7 +306,7 @@ class TestCLIWheel:
     def test_wheel_writes_a_png(self, tmp_path):
         result = subprocess.run(
             [sys.executable, "-m", "emotion_algebra", "wheel", "joy"],
-            capture_output=True, text=True, cwd=tmp_path,
+            capture_output=True, text=True, cwd=tmp_path, env=ENV,
         )
         assert result.returncode == 0, result.stderr
         assert (tmp_path / "joy_wheel.png").is_file()
