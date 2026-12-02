@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.5.3a2](https://github.com/TigreGotico/emotion-algebra/tree/3.5.3a2) (2026-12-02)
+
+[Full Changelog](https://github.com/TigreGotico/emotion-algebra/compare/3.5.3a1...3.5.3a2)
+
+**Merged pull requests:**
+
+- fix: arousal follows CPM checks, not goal relevance [\#39](https://github.com/TigreGotico/emotion-algebra/pull/39) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.5.3a1](https://github.com/TigreGotico/emotion-algebra/tree/3.5.3a1) (2026-12-02)
 
 [Full Changelog](https://github.com/TigreGotico/emotion-algebra/compare/3.5.2a1...3.5.3a1)
