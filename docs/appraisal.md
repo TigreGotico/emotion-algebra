@@ -33,6 +33,7 @@ whether the organism believes it can cope. That flip is the model's whole point.
 | `goal_congruence` | `congruent` / `incongruent` | does it help or obstruct the goal |
 | `agency` | `self` / `other` / `circumstance` | who caused it |
 | `coping_potential` | `high` / `low` | can I act on it |
+| `control` | `high` / `low` | can anyone control it (arousal only) |
 
 `Agency` is a `StrEnum`, so it compares equal to its string value and serializes
 cleanly, `agency=Agency.OTHER` and `agency="other"` are interchangeable.
