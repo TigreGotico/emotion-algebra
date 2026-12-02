@@ -558,3 +558,43 @@ register_constant(
          "circumstance=0.0): the table lists agents but does not rank them by "
          "power. " + _ORDINAL,
 )
+
+_CPM_SRC = (
+    "Scherer (2009), Phil Trans R Soc B 364:3459, Table 1 (CPM efferent "
+    "predictions, adapted from Scherer 2001). "
+)
+register_constant(
+    "appraisal.AROUSAL_MIDPOINT", 0.5, Provenance.CALIBRATED,
+    cite=_CPM_SRC + "Table 1 gives directions of change, not a level.",
+    note="ASSUMED: neutral arousal is the middle of [0, 1].",
+)
+register_constant(
+    "appraisal.AROUSAL_STEPS", {
+        "unpleasant": 0.1, "pleasant": -0.1, "obstructive": 0.1,
+        "conducive": -0.1, "norm_incompatible": 0.1,
+        "no_or_low_control": -0.2, "control_possible_low_power": 0.2,
+    }, Provenance.CALIBRATED,
+    cite=_CPM_SRC + "Direction per check. unpleasant: 'defense response, heart "
+    "rate acceleration' (up); pleasant: 'heart rate deceleration' (down); "
+    "conducive: 'trophotropic shift, rest and recovery' (down); obstructive: "
+    "'ergotropic shift, preparation for action' (up); no or low control: "
+    "'trophotropic dominance' (down); control possible/low power: 'extreme "
+    "ergotropic dominance' (up); norm incompatible: 'ergotropic shift plus "
+    "elements of unpleasantness and low power response' (up). Novelty and "
+    "relevance: orienting response, no arousal direction. Scherer & Meuleman "
+    "(2013), PLOS ONE, Table 1: goal relevance is high for joy, rage, fear and "
+    "sadness alike.",
+    note="ASSUMED: step size. The sources give the direction of each check, "
+         "not its size. Each step is scaled by 2*|x - 0.5| of its check, so "
+         "arousal is continuous. Conducive: the table adds 'if a conduciveness "
+         "appraisal is accompanied by plans for further action, an ergotropic "
+         "shift is to be expected'; the Appraisal has no plan field, so the "
+         "step stays down. Obstructive counts as urgent because the Appraisal "
+         "has no urgency field. Norm met: no step, because the table adds "
+         "'elements of pleasantness and high power response', so the net sign "
+         "is not fixed. Control steps apply only when `control` is set: "
+         "control below 0.5 is 'no or low control'; control above 0.5 with "
+         "power (coping_potential) below 0.5 is 'control possible/low power' "
+         "(scaled by both distances); control above 0.5 with power at or above "
+         "0.5 is balance and adds nothing.",
+)
