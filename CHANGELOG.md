@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.5.3a1](https://github.com/TigreGotico/emotion-algebra/tree/3.5.3a1) (2026-12-02)
+
+[Full Changelog](https://github.com/TigreGotico/emotion-algebra/compare/3.5.2a1...3.5.3a1)
+
+**Merged pull requests:**
+
+- fix: make deepmoji-onnx an optional neural extra; fix packaging metadata and tests [\#35](https://github.com/TigreGotico/emotion-algebra/pull/35) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.5.2a1](https://github.com/TigreGotico/emotion-algebra/tree/3.5.2a1) (2026-12-02)
 
 [Full Changelog](https://github.com/TigreGotico/emotion-algebra/compare/3.5.1a1...3.5.2a1)
