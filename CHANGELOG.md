@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.6.0a1](https://github.com/TigreGotico/emotion-algebra/tree/3.6.0a1) (2026-12-02)
+
+[Full Changelog](https://github.com/TigreGotico/emotion-algebra/compare/3.5.3a2...3.6.0a1)
+
+**Merged pull requests:**
+
+- feat: urgency check drives the obstructive arousal step [\#40](https://github.com/TigreGotico/emotion-algebra/pull/40) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.5.3a2](https://github.com/TigreGotico/emotion-algebra/tree/3.5.3a2) (2026-12-02)
 
 [Full Changelog](https://github.com/TigreGotico/emotion-algebra/compare/3.5.3a1...3.5.3a2)
