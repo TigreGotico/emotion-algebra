@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.5.1a1](https://github.com/TigreGotico/emotion-algebra/tree/3.5.1a1) (2026-12-02)
+
+[Full Changelog](https://github.com/TigreGotico/emotion-algebra/compare/3.5.0a4...3.5.1a1)
+
+**Merged pull requests:**
+
+- fix: relax and perturb take a Temperament [\#33](https://github.com/TigreGotico/emotion-algebra/pull/33) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.5.0a4](https://github.com/TigreGotico/emotion-algebra/tree/3.5.0a4) (2026-11-28)
 
 [Full Changelog](https://github.com/TigreGotico/emotion-algebra/compare/3.5.0a3...3.5.0a4)
