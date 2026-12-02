@@ -436,8 +436,9 @@ register_constant(
     "tendency.WEIGHTS",
     "coefficients of the 9 action-readiness rules",
     Provenance.CALIBRATED,
-    cite="Frijda, Kuipers & ter Schure (1989) rate 30 emotion words against 16 "
-         "readiness modes — the table that would fit these is paywalled (403).",
+    cite="UNSOURCED: count unverified; secondary abstracts say 32 emotional "
+         "states. Frijda, Kuipers & ter Schure (1989) rate emotion words against "
+         "16 readiness modes — the table that would fit these is paywalled (403).",
     note="These were tuned until the prototypes produced the readiness modes the "
          "literature describes. That is fitting to our own expectations. The "
          "robustness report says which of the resulting claims survive "
@@ -496,4 +497,64 @@ register_constant(
          "to Arabic (potency d=+0.28; unpredictability dominates instead). No "
          "in-language fitting is possible: no human-rated Arabic VAD lexicon "
          "exists, and the open Portuguese norms are Brazilian, not European.",
+)
+
+_TWO_CHANNEL_SRC = (
+    "Scherer (1993), GENESE, Cognition & Emotion 7, Table 2 pp. 332-333 (14 emotions), and Scherer & Meuleman (2013), PLOS ONE, Table 1 (PMC3590138); Larsen, McGraw & Cacioppo (2001), JPSP 81(4) 684-696 for separable positive and negative channels. The sources give ordinal levels only, never numbers. Rows: "
+)
+_ORDINAL = (
+    "Ordinal mapping used by test/test_appraisal_two_channel.py: v low=0.1, "
+    "low=0.3, medium=0.5, high=0.7, v high=0.9; 'open' = unspecified."
+)
+
+register_constant(
+    "appraisal.POSITIVITY_GOAL_WEIGHT", 0.75, Provenance.CALIBRATED,
+    cite=_TWO_CHANNEL_SRC + "Conduciveness (Table 2, row 'Conduciveness').",
+    note="ASSUMED magnitude: the sources fix that conduciveness drives positive "
+         "outcomes, not its size. 0.75 is the goal weight the earlier "
+         "single-channel formula already used. " + _ORDINAL,
+)
+register_constant(
+    "appraisal.POSITIVITY_PLEASANTNESS_WEIGHT", 0.25, Provenance.CALIBRATED,
+    cite=_TWO_CHANNEL_SRC + "Intrinsic pleasantness (Table 2, row 'Intrinsic "
+    "pleasantness': ENJ/HAP high).",
+    note="ASSUMED magnitude; 0.25 is the pleasantness weight the earlier "
+         "single-channel formula used. " + _ORDINAL,
+)
+register_constant(
+    "appraisal.NEGATIVITY_GOAL_WEIGHT", 0.75, Provenance.CALIBRATED,
+    cite=_TWO_CHANNEL_SRC + "Obstructive conduciveness (Table 2: SAD/DEJ, "
+    "DESPAIR, ANX/WOR, FEAR, RAGE/HOA; Meuleman Table 1: Rage, Fear, Sadness).",
+    note="ASSUMED magnitude, mirrors the positive goal weight. " + _ORDINAL,
+)
+register_constant(
+    "appraisal.NEGATIVITY_UNPLEASANTNESS_WEIGHT", 0.25, Provenance.CALIBRATED,
+    cite=_TWO_CHANNEL_SRC + "Low intrinsic pleasantness (Table 2: DISP/DISG "
+    "v low, FEAR low; Meuleman Table 1: Fear low).",
+    note="ASSUMED magnitude, mirrors the positive pleasantness weight. " + _ORDINAL,
+)
+register_constant(
+    "appraisal.NEGATIVITY_NORM_WEIGHT", 0.5, Provenance.CALIBRATED,
+    cite=_TWO_CHANNEL_SRC + "Internal standards v low (Table 2 p. 333: "
+    "SHAME, GUILT) and external standards v low (CON/SCO p. 332).",
+    note="ASSUMED magnitude: norm violation alone must make negativity exceed "
+         "positivity (SHAME, GUILT) without hiding a goal-conducive event. "
+         "Larsen et al. 2001 show positive and negative affect can co-occur "
+         "(mixed happy and sad after graduation, p. 684 abstract). " + _ORDINAL,
+)
+register_constant(
+    "appraisal.POTENCY_COPING_WEIGHT", 0.75, Provenance.CALIBRATED,
+    cite=_TWO_CHANNEL_SRC + "Power/control/adjustment (Table 2: RAGE/HOA power "
+    "high, FEAR, SAD/DEJ, DESPAIR power v low; Meuleman Table 1: Rage power "
+    "high, Fear and Sadness very low).",
+    note="ASSUMED magnitude; Scherer fixes the order (high power: rage; very "
+         "low: fear, sadness, despair). " + _ORDINAL,
+)
+register_constant(
+    "appraisal.POTENCY_AGENCY_WEIGHT", 0.25, Provenance.CALIBRATED,
+    cite=_TWO_CHANNEL_SRC + "Cause: agent (Table 2: PRIDE, SHAME, GUILT self; "
+    "RAGE/HOA, CON/SCO other; DESPAIR oth/nat; ANX/WOR, FEAR oth/nat).",
+    note="ASSUMED magnitude and agent scale (self=1.0, other=0.5, "
+         "circumstance=0.0): the table lists agents but does not rank them by "
+         "power. " + _ORDINAL,
 )

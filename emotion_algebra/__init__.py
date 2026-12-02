@@ -22,7 +22,7 @@ from emotion_algebra.emoji import (
 )
 from emotion_algebra.appraisal import (
     Appraisal, Agency, appraisal_to_emotion, appraisal_to_float_emotion,
-    appraisal_to_lovheim, float_emotion_to_lovheim_deltas,
+    appraisal_to_lovheim, appraisal_to_affect, float_emotion_to_lovheim_deltas,
     float_emotion_to_neuro_deltas,
 )
 from emotion_algebra.needs import (
@@ -108,7 +108,7 @@ __all__ = [
     "PAD", "to_pad", "from_pad", "pad_distance",
     # appraisal / needs
     "Appraisal", "Agency", "appraisal_to_emotion", "appraisal_to_float_emotion",
-    "appraisal_to_lovheim", "float_emotion_to_lovheim_deltas",
+    "appraisal_to_lovheim", "appraisal_to_affect", "float_emotion_to_lovheim_deltas",
     "float_emotion_to_neuro_deltas",
     "CIADrive", "MaxNeefNeed", "MurrayNeed", "need_deficit_to_emotion",
     "need_deficit_to_float_emotion", "NEED_DEFICIT_EMOTIONS",

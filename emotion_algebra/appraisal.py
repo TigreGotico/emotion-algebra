@@ -55,6 +55,7 @@ CongruenceT  = Literal["congruent", "incongruent"]
 AgencyT      = Literal["self", "other", "circumstance"]
 CopingT      = Literal["high", "low"]
 PleasantnessT = Literal["pleasant", "unpleasant"]
+NormT = Literal["compatible", "incompatible"]
 
 # Per-field categorical → float mappings (validates cross-field misuse)
 _FIELD_CATEGORICAL: dict[str, dict[str, float]] = {
@@ -74,6 +75,7 @@ _FIELD_CATEGORICAL: dict[str, dict[str, float]] = {
     "agency":                 {"self": 1.0, "other": 0.5, "circumstance": 0.0},
     "coping_potential":       {"high": 1.0, "low": 0.0},
     "intrinsic_pleasantness": {"pleasant": 1.0, "unpleasant": 0.0},
+    "norm_compatibility":     {"compatible": 1.0, "incompatible": 0.0},
 }
 
 
@@ -109,6 +111,7 @@ class Appraisal:
     agency: Optional[Union[AgencyT, float]] = None
     coping_potential: Optional[Union[CopingT, float]] = None
     intrinsic_pleasantness: Optional[Union[PleasantnessT, float]] = None
+    norm_compatibility: Optional[Union[NormT, float]] = None
 
     def to_float(self) -> _FloatAppraisal:
         """Return a normalised copy with all fields as floats in [0, 1].
@@ -142,6 +145,7 @@ class Appraisal:
             agency=_convert("agency", self.agency),
             coping_potential=_convert("coping_potential", self.coping_potential),
             intrinsic_pleasantness=_convert("intrinsic_pleasantness", self.intrinsic_pleasantness),
+            norm_compatibility=_convert("norm_compatibility", self.norm_compatibility),
         )
 
     def to_dict(self) -> dict:
@@ -164,6 +168,7 @@ class _FloatAppraisal:
     agency: float = 0.5
     coping_potential: float = 0.5
     intrinsic_pleasantness: float = 0.5
+    norm_compatibility: float = 0.5
 
 
 # ---------------------------------------------------------------------------
@@ -588,6 +593,17 @@ def float_emotion_to_neuro_deltas(
 # of appraisal, because appraisal is what constructs the feeling.
 # ---------------------------------------------------------------------------
 
+# Scherer (1993, Table 2) and Scherer & Meuleman (2013, Table 1) give ordinal
+# levels, not numbers; the weights are modelling choices (provenance.py).
+POSITIVITY_GOAL_WEIGHT: float = 0.75
+POSITIVITY_PLEASANTNESS_WEIGHT: float = 0.25
+NEGATIVITY_GOAL_WEIGHT: float = 0.75
+NEGATIVITY_UNPLEASANTNESS_WEIGHT: float = 0.25
+NEGATIVITY_NORM_WEIGHT: float = 0.5
+POTENCY_COPING_WEIGHT: float = 0.75
+POTENCY_AGENCY_WEIGHT: float = 0.25
+
+
 def appraisal_to_affect(appraisal: "Appraisal") -> "AffectState":
     """Map a cognitive :class:`Appraisal` onto the affect core.
 
@@ -597,8 +613,11 @@ def appraisal_to_affect(appraisal: "Appraisal") -> "AffectState":
     ``potency``                 **coping potential**, centred and signed.
                                 *This is an identity, not a fit.*
     ``unpredictability``        **novelty**.  Also an identity.
-    ``positivity``/``negativity``  goal congruence, tempered by intrinsic
-                                pleasantness
+    ``positivity``              goal conduciveness and pleasantness above
+                                neutral
+    ``negativity``              goal obstruction, unpleasantness and norm
+                                violation (a separate channel)
+    ``potency`` (also)          agency: self raises it, circumstance lowers it
     ``arousal``                 goal relevance -- how much is at stake
     ==========================  ============================================
 
@@ -623,24 +642,36 @@ def appraisal_to_affect(appraisal: "Appraisal") -> "AffectState":
 
     f = appraisal.to_float()
 
-    # Coping potential in [0,1] -> potency in [-1,1]. An identity, re-centred.
-    potency = 2.0 * f.coping_potential - 1.0
+    # Potency: coping potential (Scherer: power high -> rage, very low -> fear,
+    # sadness, despair) pulled toward the agent. Self-caused events raise it,
+    # chance or nature lowers it.
+    potency = (
+        POTENCY_COPING_WEIGHT * (2.0 * f.coping_potential - 1.0)
+        + POTENCY_AGENCY_WEIGHT * (2.0 * f.agency - 1.0)
+    )
 
     # Novelty in [0,1] -> unpredictability in [0,1]. An identity.
     unpredictability = f.novelty
 
-    # Goal congruence in [0,1] (0 = obstructive) -> signed hedonic tone, pulled
-    # toward the stimulus's own pleasantness.
-    hedonic = (2.0 * f.goal_congruence - 1.0) * 0.75 + (
-        2.0 * f.intrinsic_pleasantness - 1.0
-    ) * 0.25
+    # Two channels (Cacioppo & Berntson; Larsen et al. 2001): conducive inputs
+    # feed positivity, obstructive inputs feed negativity, so a goal-conducive
+    # but norm-violating event scores on both.
+    positivity = (
+        POSITIVITY_GOAL_WEIGHT * max(0.0, 2.0 * f.goal_congruence - 1.0)
+        + POSITIVITY_PLEASANTNESS_WEIGHT * max(0.0, 2.0 * f.intrinsic_pleasantness - 1.0)
+    )
+    negativity = (
+        NEGATIVITY_GOAL_WEIGHT * max(0.0, 1.0 - 2.0 * f.goal_congruence)
+        + NEGATIVITY_UNPLEASANTNESS_WEIGHT * max(0.0, 1.0 - 2.0 * f.intrinsic_pleasantness)
+        + NEGATIVITY_NORM_WEIGHT * max(0.0, 1.0 - 2.0 * f.norm_compatibility)
+    )
 
     # Relevance is what is at stake, and stakes are what activate you.
     arousal = f.goal_relevance
 
     return AffectState(
-        positivity=max(0.0, min(1.0, hedonic)),
-        negativity=max(0.0, min(1.0, -hedonic)),
+        positivity=min(1.0, positivity),
+        negativity=min(1.0, negativity),
         potency=max(-1.0, min(1.0, potency)),
         arousal=max(0.0, min(1.0, arousal)),
         unpredictability=max(0.0, min(1.0, unpredictability)),
