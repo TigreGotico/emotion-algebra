@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.6.1a1](https://github.com/TigreGotico/emotion-algebra/tree/3.6.1a1) (2026-12-05)
+
+[Full Changelog](https://github.com/TigreGotico/emotion-algebra/compare/3.6.0a1...3.6.1a1)
+
+**Merged pull requests:**
+
+- fix: encode through Tokenizer.compile\(\) on tokenizers 1.0 [\#30](https://github.com/TigreGotico/emotion-algebra/pull/30) ([JarbasAl](https://github.com/JarbasAl))
+
 ## [3.6.0a1](https://github.com/TigreGotico/emotion-algebra/tree/3.6.0a1) (2026-12-02)
 
 [Full Changelog](https://github.com/TigreGotico/emotion-algebra/compare/3.5.3a2...3.6.0a1)
