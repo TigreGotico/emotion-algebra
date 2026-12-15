@@ -14,5 +14,5 @@ jobs:
     with:
       package_name: 'emotion_algebra'
       version_file: 'emotion_algebra/version.py'
-      python_versions: '["3.10", "3.11", "3.12", "3.13", "3.14"]'
+      python_versions: '["3.11", "3.12", "3.13", "3.14"]'
       test_path: 'test/'

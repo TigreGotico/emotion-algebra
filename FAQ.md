@@ -133,7 +133,7 @@ Maps to Russell's (1980) arousal dimension.
 
 ## What Python versions are supported?
 
-Python 3.10 and above.
+Python 3.11 and above.
 
 ## Where are the tests?
 

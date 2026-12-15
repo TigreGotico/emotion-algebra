@@ -46,7 +46,7 @@ cd emotion-algebra
 uv pip install -e ".[lexicon]"
 uv run pytest test/ -v --cov=emotion_algebra --cov-config=.coveragerc
 ```
-Python 3.10+ required. Core dependency: `numpy` only.
+Python 3.11+ required. Core dependency: `numpy` only.
 
 ---
 
