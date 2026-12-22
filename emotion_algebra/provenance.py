@@ -5,15 +5,17 @@ Plutchik's antipodal wheel is a ``METAPHOR`` and that Lövheim's cube was never
 tested.  That is only half an audit.  It says nothing about the fact that
 ``NEGATIVITY_BIAS = 1.5`` was chosen by hand.
 
-There are 162 hand-chosen numbers in this package.  This module records where
-each one came from, and a test asserts that **every** module-level constant is
-registered — so a new magic number turns CI red.
+This module records where each number came from.  ``test/test_provenance.py``
+checks the register in both directions.  In ``homeostasis``, ``tendency``,
+``appraisal``, ``neuro`` and ``affect`` every number needs a row, inside functions
+too, except 0, 1 and subscripts.  In the rest of the package every public
+module-level number needs one.  And every row must name a constant that exists.
 
     >>> from emotion_algebra import provenance
     >>> provenance.of("homeostasis.NEGATIVITY_BIAS").trustworthy
     False
-    >>> len(provenance.guessed())          # not backed by data or a publication
-    19
+    >>> provenance.of("homeostasis.NEGATIVITY_BIAS") in provenance.guessed()
+    True
     >>> provenance.counts()["assumed"]     # a bare number with no reason at all
     0
 
@@ -52,14 +54,20 @@ class Provenance(StrEnum):
     #: the *sign* or the *ordering*; the magnitude is ours.
     CALIBRATED = "calibrated"
 
+    #: Fixed by definition: a scale midpoint, a unit conversion, a print
+    #: tolerance. There is nothing to fit, so it is not a guess.
+    STRUCTURAL = "structural"
+
     #: No basis. Not a citation, not a fit, not a rationale — just a number.
     #: **Every one of these is a bug.** They must be justified, derived, or
     #: deleted, and a test asserts there are none left.
     ASSUMED = "assumed"
 
 
-#: Provenances that may be cited as support for a number.
-TRUSTWORTHY = frozenset({Provenance.FITTED, Provenance.PUBLISHED})
+#: Provenances under which a number is not a guess.
+TRUSTWORTHY = frozenset(
+    {Provenance.FITTED, Provenance.PUBLISHED, Provenance.STRUCTURAL}
+)
 
 
 @dataclass(frozen=True)
@@ -71,10 +79,13 @@ class Constant:
     provenance: Provenance
     cite: str
     note: str = ""
+    #: ``module.name`` of the object that holds the number. Differs from *key*
+    #: when a row covers one part of a table, or numbers inside a function.
+    locator: str = ""
 
     @property
     def trustworthy(self) -> bool:
-        """``True`` when the number rests on data or a published source."""
+        """``True`` when the number rests on data, a publication or a definition."""
         return self.provenance in TRUSTWORTHY
 
     def __str__(self) -> str:
@@ -90,6 +101,7 @@ def register_constant(
     provenance: Provenance,
     cite: str,
     note: str = "",
+    locator: str = "",
 ) -> Constant:
     """Record where a number came from.
 
@@ -107,6 +119,8 @@ def register_constant(
     note:
         What is actually known. For a ``CALIBRATED`` number this is usually
         "the literature fixes the sign; the magnitude is ours".
+    locator:
+        ``module.name`` of the object that holds the number. Defaults to *key*.
 
     Raises
     ------
@@ -119,7 +133,7 @@ def register_constant(
         raise ValueError(f"{key!r} needs a citation — even 'no source' is a citation")
     entry = Constant(
         key=key, value=value, provenance=Provenance(provenance),
-        cite=cite.strip(), note=note.strip(),
+        cite=cite.strip(), note=note.strip(), locator=locator or key,
     )
     _REGISTRY[key] = entry
     return entry
@@ -157,10 +171,10 @@ def counts() -> Dict[str, int]:
 
 
 def guessed() -> List[Constant]:
-    """Every number that is **not** backed by data or a publication.
+    """Every number that is **not** backed by data, a publication or a definition.
 
-    These are the ones ``scripts/robustness.py`` perturbs, to find out which of
-    the library's claims depend on them.
+    ``scripts/robustness.py`` perturbs the ones that its claims read, and names
+    the ones that they do not.
     """
     return sorted(
         (c for c in _REGISTRY.values() if not c.trustworthy),
@@ -174,6 +188,7 @@ def report() -> str:
         Provenance.FITTED,
         Provenance.PUBLISHED,
         Provenance.CALIBRATED,
+        Provenance.STRUCTURAL,
         Provenance.ASSUMED,
     ]
     n = len(_REGISTRY)
@@ -182,7 +197,7 @@ def report() -> str:
         "=" * 45,
         "",
         f"{n} registered constants.  {len(guessed())} of them are not backed by "
-        f"data or a publication.",
+        f"data, a publication or a definition.",
         "",
     ]
     for p in order:
@@ -222,6 +237,7 @@ register_constant(
     note="Taken directly from the human means, rescaled from the 1-9 scale. "
          "Correlating these back against Warriner would be circular; any honest "
          "evaluation uses held-out data.",
+    locator="prototypes.PROTOTYPES",
 )
 
 register_constant(
@@ -230,6 +246,7 @@ register_constant(
     Provenance.FITTED,
     cite=_WARRINER,
     note="As above.",
+    locator="prototypes.PROTOTYPES",
 )
 
 register_constant(
@@ -243,6 +260,7 @@ register_constant(
          "holds in human data too. The MAGNITUDES are ours. Note potency means "
          "appraised COPING, which is not PAD's felt dominance — they correlate "
          "at only r=0.46. See evidence key 'pad.dominance'.",
+    locator="prototypes.PROTOTYPES",
 )
 
 register_constant(
@@ -256,11 +274,13 @@ register_constant(
     note="The LEAST supported axis in the library. Nothing validates these 26 "
          "numbers. The ordering (fear and surprise high, anger low) is what the "
          "certainty literature implies; the magnitudes are invented.",
+    locator="prototypes.PROTOTYPES",
 )
 
 _FRIJDA = (
-    "Frijda, Kuipers & ter Schure (1989) rate 30 emotion words against 16 "
-    "readiness modes — the table that would fit these is paywalled (403). The "
+    "Frijda, Kuipers & ter Schure (1989) rate emotion words against 16 readiness "
+    "modes (word count unverified; secondary abstracts say 32 emotional states). "
+    "The table that would fit these is paywalled (403). The "
     "coefficients were tuned until the prototypes produced the readiness modes "
     "the literature describes, which is calibration against our own "
     "expectations, not against data."
@@ -433,19 +453,6 @@ register_constant(
 )
 
 register_constant(
-    "tendency.WEIGHTS",
-    "coefficients of the 9 action-readiness rules",
-    Provenance.CALIBRATED,
-    cite="UNSOURCED: count unverified; secondary abstracts say 32 emotional "
-         "states. Frijda, Kuipers & ter Schure (1989) rate emotion words against "
-         "16 readiness modes — the table that would fit these is paywalled (403).",
-    note="These were tuned until the prototypes produced the readiness modes the "
-         "literature describes. That is fitting to our own expectations. The "
-         "robustness report says which of the resulting claims survive "
-         "perturbation and which do not.",
-)
-
-register_constant(
     "neural.PROBE",
     "73 x 5 linear probe",
     Provenance.FITTED,
@@ -454,6 +461,7 @@ register_constant(
          "Held-out scores are reported in emotion_algebra/neural.py.",
     note="The only genuinely fitted machinery in the library besides the "
          "prototype valence/arousal.",
+    locator="neural.PROBE_PATH",
 )
 
 register_constant(
@@ -463,8 +471,9 @@ register_constant(
     cite="Squashing constants, not measurements: they bound a count so one "
          "20-exclamation-mark message cannot dominate the feature.",
     note="The probe is fitted DOWNSTREAM of these, so their exact values are "
-         "absorbed into the learned weights. The robustness report confirms "
-         "nothing depends on them.",
+         "absorbed into the learned weights. No claim in the robustness report "
+         "reads them.",
+    locator="neural.typographic_features",
 )
 
 register_constant(
@@ -497,6 +506,7 @@ register_constant(
          "to Arabic (potency d=+0.28; unpredictability dominates instead). No "
          "in-language fitting is possible: no human-rated Arabic VAD lexicon "
          "exists, and the open Portuguese norms are Brazilian, not European.",
+    locator="multilingual.PROBE_PATH",
 )
 
 _TWO_CHANNEL_SRC = (
@@ -603,4 +613,83 @@ register_constant(
          "power (coping_potential) below 0.5 is 'control possible/low power' "
          "(scaled by both distances); control above 0.5 with power at or above "
          "0.5 is balance and adds nothing.",
+)
+
+# ---------------------------------------------------------------------------
+# The categorical scale, the legacy read-out, and numbers inside functions.
+# The value of a function row is the set of its literals other than 0 and 1.
+# ---------------------------------------------------------------------------
+
+register_constant(
+    "appraisal._FIELD_CATEGORICAL",
+    "9 checks x categorical levels",
+    Provenance.CALIBRATED,
+    cite="Two-level checks take the poles of [0, 1]. Agency is ours: Smith & "
+         "Ellsworth (1985) recover human agency and situational control as two "
+         "dimensions, not as one scale.",
+    note="Only agency 'other' = 0.5 is a judgement. It says that another person "
+         "gives as much power as an unknown agent. potency reads it through "
+         "POTENCY_AGENCY_WEIGHT.",
+)
+register_constant(
+    "appraisal._LEGACY_DELTA_SCALE", 0.15, Provenance.CALIBRATED,
+    cite="NO SOURCE. No dataset relates Hourglass magnitudes to monoamine "
+         "displacement.",
+    note="Default of the `scale` parameter of the two legacy delta functions. The "
+         "affect core does not read it.",
+)
+register_constant(
+    "appraisal.float_emotion_to_neuro_deltas", (2, 4.0), Provenance.CALIBRATED,
+    cite="NO SOURCE. 4 is a hand-chosen divisor on two sums of two axes each. 2 "
+         "is the stack level of the deprecation warning.",
+    note="Deprecated function. float_emotion_to_lovheim_deltas replaces it and "
+         "has no such divisor.",
+)
+
+_MIDPOINT = "0.5 is the midpoint of the [0, 1] scale of each appraisal check"
+_RESCALE = "2 maps a half-range of 0.5 onto a full range of 1"
+
+register_constant(
+    "appraisal.Appraisal.to_float", (0.5,), Provenance.STRUCTURAL,
+    cite=_MIDPOINT + ": an unknown check says nothing in either direction.",
+)
+register_constant(
+    "appraisal._FloatAppraisal", (0.5,), Provenance.STRUCTURAL,
+    cite=_MIDPOINT + ", the same default as Appraisal.to_float.",
+)
+register_constant(
+    "appraisal.appraisal_to_float_emotion", (0.5,), Provenance.STRUCTURAL,
+    cite=_MIDPOINT + "; subtracting it centres the check at 0.",
+)
+register_constant(
+    "appraisal.appraisal_to_affect", (2.0,), Provenance.STRUCTURAL,
+    cite=_RESCALE + ": 2x - 1 centres a [0, 1] check on [-1, 1].",
+)
+register_constant(
+    "appraisal._arousal_shift", (0.5, 2.0), Provenance.STRUCTURAL,
+    cite=_MIDPOINT + ". " + _RESCALE + ".",
+)
+register_constant(
+    "appraisal.float_emotion_to_lovheim_deltas", (2.0,), Provenance.STRUCTURAL,
+    cite=_RESCALE + ": a full-corner excursion gives a delta of `scale`.",
+)
+register_constant(
+    "neuro.NeuroState.to_affect", (2.0,), Provenance.STRUCTURAL,
+    cite=_RESCALE + ": displacement from BASELINE_LEVEL is in [-0.5, 0.5].",
+)
+register_constant(
+    "neuro.NeuroState.from_affect", (2.0,), Provenance.STRUCTURAL,
+    cite=_RESCALE + ", the same factor as NeuroState.to_affect.",
+)
+register_constant(
+    "neuro.NeuroState.__repr__", (1e-9,), Provenance.STRUCTURAL,
+    cite="Float tolerance that decides which levels repr() prints.",
+)
+register_constant(
+    "homeostasis.relax", (0.5,), Provenance.STRUCTURAL,
+    cite="The definition of a half-life: the gap halves once per half_life.",
+)
+register_constant(
+    "affect.AffectState.blend", (0.5,), Provenance.STRUCTURAL,
+    cite="Default weight: equal parts, the same as mixture() without weights.",
 )

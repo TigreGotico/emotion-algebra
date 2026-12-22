@@ -1,6 +1,6 @@
 """Which of this library's claims survive if its guessed numbers are wrong?
 
-19 of the 22 registered constants are not backed by data or a publication (see
+Most registered constants are not backed by data or a publication (see
 :mod:`emotion_algebra.provenance`). The data that would fit them is not
 obtainable — the GRID coordinates are unpublished, Smith & Ellsworth's and
 Frijda's tables are paywalled.
@@ -8,11 +8,21 @@ Frijda's tables are paywalled.
 You cannot validate a constant you have no data for. You **can** find out which
 of your conclusions depend on it.
 
-So: perturb every guessed constant by a random factor, re-derive the library's
-claims, and count how often each still holds. A claim that survives is *earned* —
-it follows from the structure of the model, not from the numbers someone picked.
-A claim that collapses is an **artefact of a chosen coefficient**, and has no
-business being asserted in the documentation.
+So: scale every guessed constant that a claim reads by a random factor, evaluate
+the claims again, and count how often each still holds. ``UNREAD`` names the
+guessed constants that no claim reads. The verdicts:
+
+``EARNED``
+    Some values of the constants break the claim, and at least 90% of the draws
+    do not.
+``by construction``
+    The run cannot count for or against the claim. Either it holds for every
+    positive size of the constants (their signs decide it), or it reads back a
+    constant that was chosen to make it true. ``BY_CONSTRUCTION`` gives the
+    reason for each.
+``fragile`` / ``NOT EARNED``
+    Fewer than 90% / 50% of the draws keep it. It is an artefact of chosen
+    coefficients, and the documentation must not assert it as a finding.
 
     python scripts/robustness.py [--runs 1000] [--spread 0.5]
 
@@ -22,7 +32,8 @@ from __future__ import annotations
 
 import argparse
 import copy
-from typing import Callable, Dict, List
+from importlib import import_module
+from typing import Any, Callable, Dict, List, Tuple
 
 import numpy as np
 
@@ -31,11 +42,15 @@ import emotion_algebra.neuro as N
 import emotion_algebra.prototypes as P
 import emotion_algebra.readout as R
 import emotion_algebra.tendency as T
+from emotion_algebra import provenance
 from emotion_algebra.affect import AffectState
 from emotion_algebra.appraisal import Appraisal, appraisal_to_affect
 
 # ---------------------------------------------------------------------------
 # The claims. Every one of these is asserted somewhere in the docs or the tests.
+#
+# Function defaults bind at import, so a claim passes each perturbed constant
+# explicitly instead of relying on a default.
 # ---------------------------------------------------------------------------
 
 
@@ -50,6 +65,21 @@ def _induce(coping: float, novelty: float, congruence: float = 0.0,
         Appraisal(goal_relevance=relevance, goal_congruence=congruence,
                   coping_potential=coping, novelty=novelty)
     )
+
+
+def _at_rest(state: AffectState) -> bool:
+    return H.at_rest(state, H.SET_POINT, H.REST_TOLERANCE)
+
+
+def _rise(axis: str) -> float:
+    """How far a push of 0.3 on *axis* moves that axis from the set point."""
+    moved = H.perturb(H.SET_POINT, {axis: 0.3}, H.NEGATIVITY_BIAS)
+    return getattr(moved, axis) - getattr(H.SET_POINT, axis)
+
+
+def _chemistry(**levels: float) -> AffectState:
+    baseline = {m: N.BASELINE_LEVEL for m in N.MODULATORS}
+    return N.NeuroState(**{**baseline, **levels}).to_affect()
 
 
 CLAIMS: Dict[str, Callable[[], bool]] = {
@@ -104,94 +134,143 @@ CLAIMS: Dict[str, Callable[[], bool]] = {
 
     # --- homeostasis ---
     "rest is NOT the origin":
-        lambda: (not H.at_rest(AffectState())) and H.at_rest(H.SET_POINT),
+        lambda: not _at_rest(AffectState()),
     "rest is mildly positive (the positivity offset)":
         lambda: H.SET_POINT.valence > 0,
     "every state relaxes home":
-        lambda: H.at_rest(H.relax(P.prototype("terror"), dt=1e5, half_life=300)),
+        lambda: _at_rest(H.relax(P.prototype("terror"), dt=100 * H.DEFAULT_HALF_LIFE,
+                                 half_life=H.DEFAULT_HALF_LIFE, toward=H.SET_POINT)),
     "bad news lands harder than good (negativity bias)":
-        lambda: (H.perturb(H.SET_POINT, {"negativity": 0.3}).negativity
-                 - H.SET_POINT.negativity
-                 > H.perturb(H.SET_POINT, {"positivity": 0.3}).positivity
-                 - H.SET_POINT.positivity),
+        lambda: _rise("negativity") > _rise("positivity"),
 
     # --- neurochemistry ---
     "coping chemistry flips anger and fear under identical threat":
-        lambda: (N.NeuroState(noradrenaline=0.95, cortisol=0.95,
-                              dopamine=0.15).to_affect().potency < 0
-                 < N.NeuroState(noradrenaline=0.90, dopamine=0.85,
-                                testosterone=0.9).to_affect().potency),
+        lambda: (_chemistry(noradrenaline=0.95, cortisol=0.95, dopamine=0.15).potency < 0
+                 < _chemistry(noradrenaline=0.90, dopamine=0.85, testosterone=0.9).potency),
 
     # --- readout ---
     "every prototype names itself":
-        lambda: all(__import__("emotion_algebra.readout", fromlist=["x"]).dominant(
-            P.prototype(n)) == n for n in P.PROTOTYPES),
+        lambda: all(R.dominant(P.prototype(n)) == n for n in P.PROTOTYPES),
 }
 
 
+#: Claims that the run cannot test, and why. They may still be true and useful;
+#: a survival rate is just not evidence for them.
+BY_CONSTRUCTION: Dict[str, str] = {
+    "anger and fear separate on potency":
+        "reads back the signs given to the two prototypes; scaling keeps a sign",
+    "valence/arousal CANNOT separate anger from fear":
+        "reads fitted coordinates only, and the run does not perturb those",
+    "rage + terror -> distress, not neutrality":
+        "valence and arousal of the blend come from fitted coordinates only",
+    "anger approaches while being unpleasant":
+        "avoidance is a product with max(0, -potency), so it is 0 for anger",
+    "coping alone flips anger and fear":
+        "potency has the sign of (coping - 0.5) for any positive weight",
+    "L&K: anger judges risk lower than fear":
+        "the anger input has more coping and less novelty; risk is monotone in both",
+    "L&K: anger patterns with happiness, not fear":
+        "the inputs of anger and happiness are closer on coping and equal on novelty",
+    "rest is NOT the origin":
+        "reads back SET_POINT and REST_TOLERANCE",
+    "rest is mildly positive (the positivity offset)":
+        "reads back the positivity and negativity of SET_POINT",
+    "every state relaxes home":
+        "exponential decay reaches its target for any half-life, given enough time",
+    "every prototype names itself":
+        "the nearest prototype to a prototype is itself, at distance 0",
+}
+
 # ---------------------------------------------------------------------------
-# Perturbation. Everything the provenance registry calls "not backed by data".
+# Perturbation. Everything the provenance registry calls a guess.
 # ---------------------------------------------------------------------------
 
-def _snapshot() -> dict:
-    return {
-        "PROTOTYPES": copy.deepcopy(P.PROTOTYPES),
-        "LOADINGS": copy.deepcopy(N.LOADINGS),
-        "SET_POINT": H.SET_POINT,
-        "NEGATIVITY_BIAS": H.NEGATIVITY_BIAS,
-        "TEMPERATURE": R.TEMPERATURE,
-        "tendency": {k: getattr(T, k) for k in
-                     ("HOSTILE_APPROACH_SHARE", "ORIENT_FLOOR", "FLIGHT_URGENCY",
-                      "REJECTION_WEIGHT", "SUBMISSION_WEIGHT", "REST_FALLOFF")},
-    }
+#: Guessed constants that no claim reads, so perturbing them shows nothing.
+UNREAD: Dict[str, str] = {
+    "appraisal.APPRAISAL_COEFFS": "legacy Hourglass view only",
+    "appraisal._FIELD_CATEGORICAL": "the claims give numeric checks",
+    "appraisal._LEGACY_DELTA_SCALE": "legacy delta functions only",
+    "appraisal.float_emotion_to_neuro_deltas": "deprecated legacy function",
+    "lang.SATURATION_CAPS": "text layer only",
+    "neural.SATURATION_CAPS": "text layer only",
+    "pad._DOMINANCE_WEIGHTS": "legacy Hourglass view only",
+    "readout.TEMPERATURE": "softens label(); dominant() does not use it",
+}
+
+#: ``prototypes.PROTOTYPES`` mixes fitted and guessed axes; only these are guesses.
+GUESSED_PROTOTYPE_AXES = ("potency", "unpredictability")
 
 
-def _restore(s: dict) -> None:
-    P.PROTOTYPES.clear(); P.PROTOTYPES.update(s["PROTOTYPES"])
-    N.LOADINGS.clear(); N.LOADINGS.update(s["LOADINGS"])
-    H.SET_POINT = s["SET_POINT"]
-    H.NEGATIVITY_BIAS = s["NEGATIVITY_BIAS"]
-    R.TEMPERATURE = s["TEMPERATURE"]
-    for k, v in s["tendency"].items():
-        setattr(T, k, v)
+def _targets() -> List[Tuple[Any, str]]:
+    """``(module, name)`` of every guessed constant that a claim reads."""
+    locators = {c.locator for c in provenance.guessed() if c.key not in UNREAD}
+    return [
+        (import_module(f"emotion_algebra.{module}"), name)
+        for module, name in (loc.split(".") for loc in sorted(locators))
+    ]
 
 
-def _jitter(rng, x: float, spread: float) -> float:
-    """Scale by a uniform factor in [1-spread, 1+spread]."""
-    return float(x * rng.uniform(1.0 - spread, 1.0 + spread))
+def _scaled(value: Any, draw: Callable[[], float], axes: Tuple[str, ...] = N.CORE_AXES) -> Any:
+    """*value* with every number in it multiplied by its own factor from *draw*."""
+    if isinstance(value, dict):
+        return {k: _scaled(v, draw, axes) for k, v in value.items()}
+    if isinstance(value, AffectState):
+        return value.with_(**{
+            a: float(np.clip(getattr(value, a) * draw(), -1.0 if a == "potency" else 0.0, 1.0))
+            for a in axes
+        })
+    if isinstance(value, int):  # REST_FALLOFF, an exponent
+        return max(1, round(value * draw()))
+    return value * draw()
 
 
-def _perturb(rng, spread: float) -> None:
-    """Perturb every guessed constant. Fitted ones are left alone."""
-    # prototypes: ONLY potency and unpredictability are guesses. Valence and
-    # arousal come from Warriner and are not touched.
-    for name, s in list(P.PROTOTYPES.items()):
-        P.PROTOTYPES[name] = AffectState(
-            positivity=s.positivity,           # FITTED — untouched
-            negativity=s.negativity,           # FITTED — untouched
-            arousal=s.arousal,                 # FITTED — untouched
-            potency=float(np.clip(_jitter(rng, s.potency, spread), -1, 1)),
-            unpredictability=float(np.clip(_jitter(rng, s.unpredictability, spread), 0, 1)),
-        )
+def _perturb(draw: Callable[[], float]) -> None:
+    for module, name in _targets():
+        value = getattr(module, name)
+        if value is P.PROTOTYPES:
+            value.update(_scaled(value, draw, GUESSED_PROTOTYPE_AXES))
+        elif isinstance(value, dict):  # in place: other modules hold the same dict
+            value.update(_scaled(value, draw))
+        else:
+            setattr(module, name, _scaled(value, draw))
+    N.BASELINE_LEVEL = min(1.0, N.BASELINE_LEVEL)
 
-    for mod, axes in list(N.LOADINGS.items()):
-        N.LOADINGS[mod] = {a: _jitter(rng, w, spread) for a, w in axes.items()}
 
-    sp = _snapshot()["SET_POINT"]
-    H.SET_POINT = AffectState(
-        positivity=float(np.clip(_jitter(rng, sp.positivity, spread), 0, 1)),
-        negativity=float(np.clip(_jitter(rng, sp.negativity, spread), 0, 1)),
-        potency=float(np.clip(_jitter(rng, sp.potency, spread), -1, 1)),
-        arousal=float(np.clip(_jitter(rng, sp.arousal, spread), 0, 1)),
-        unpredictability=float(np.clip(_jitter(rng, sp.unpredictability, spread), 0, 1)),
-    )
-    H.NEGATIVITY_BIAS = max(1e-6, _jitter(rng, H.NEGATIVITY_BIAS, spread))
-    R.TEMPERATURE = max(1e-3, _jitter(rng, R.TEMPERATURE, spread))
+def _snapshot() -> List[Tuple[Any, str, Any]]:
+    return [(m, n, copy.deepcopy(getattr(m, n))) for m, n in _targets()]
 
-    for k in ("HOSTILE_APPROACH_SHARE", "ORIENT_FLOOR", "FLIGHT_URGENCY",
-              "REJECTION_WEIGHT", "SUBMISSION_WEIGHT"):
-        setattr(T, k, max(1e-6, _jitter(rng, getattr(T, k), spread)))
-    T.REST_FALLOFF = max(1, int(round(_jitter(rng, T.REST_FALLOFF, spread))))
+
+def _restore(snapshot: List[Tuple[Any, str, Any]]) -> None:
+    for module, name, value in snapshot:
+        live = getattr(module, name)
+        if isinstance(live, dict):
+            live.update(copy.deepcopy(value))
+        else:
+            setattr(module, name, value)
+
+
+def survival(runs: int, draw: Callable[[], float]) -> Dict[str, float]:
+    """The share of *runs* in which each claim holds, each run drawn afresh."""
+    baseline = _snapshot()
+    held = {name: 0 for name in CLAIMS}
+    try:
+        for _ in range(runs):
+            _perturb(draw)
+            for name, claim in CLAIMS.items():
+                held[name] += bool(claim())
+            _restore(baseline)
+    finally:
+        _restore(baseline)
+    return {name: n / runs for name, n in held.items()}
+
+
+def verdict(name: str, share: float, threshold: float = 0.90) -> str:
+    """The verdict on claim *name*, which held in *share* of the runs."""
+    if not CLAIMS[name]():
+        return "BROKEN (fails even unperturbed!)"
+    if share >= threshold:
+        return "by construction" if name in BY_CONSTRUCTION else "EARNED"
+    return "fragile" if share >= 0.5 else "NOT EARNED — an artefact of a chosen number"
 
 
 def main() -> int:
@@ -203,57 +282,28 @@ def main() -> int:
     args = ap.parse_args()
 
     rng = np.random.default_rng(0)
-    baseline = _snapshot()
+    shares = survival(args.runs, lambda: rng.uniform(1.0 - args.spread, 1.0 + args.spread))
+    verdicts = {name: verdict(name, shares[name], args.threshold) for name in CLAIMS}
 
-    survived = {name: 0 for name in CLAIMS}
-    holds_unperturbed = {}
-    for name, claim in CLAIMS.items():
-        try:
-            holds_unperturbed[name] = bool(claim())
-        except Exception:
-            holds_unperturbed[name] = False
+    guessed = len(provenance.guessed())
+    print(f"ROBUSTNESS  ({args.runs} runs, ±{args.spread:.0%} on the "
+          f"{guessed - len(UNREAD)} guessed constants that a claim reads; "
+          f"{guessed} of {len(provenance.all_constants())} registered are guessed)\n")
 
-    for _ in range(args.runs):
-        _perturb(rng, args.spread)
-        R._cached = None
-        for name, claim in CLAIMS.items():
-            try:
-                if claim():
-                    survived[name] += 1
-            except Exception:
-                pass
-        _restore(baseline)
-
-    print(f"ROBUSTNESS  ({args.runs} runs, every guessed constant perturbed "
-          f"±{args.spread:.0%})\n")
-    print("19 of 22 registered constants are not backed by data. These are the")
-    print("claims that survive anyway — and the ones that do not.\n")
-
-    order = sorted(CLAIMS, key=lambda n: -survived[n])
     width = max(len(n) for n in CLAIMS)
-    earned, fragile = [], []
+    order = sorted(CLAIMS, key=lambda n: (verdicts[n] == "by construction", -shares[n]))
     for name in order:
-        frac = survived[name] / args.runs
-        if not holds_unperturbed[name]:
-            verdict = "BROKEN (fails even unperturbed!)"
-        elif frac >= args.threshold:
-            verdict = "EARNED"
-            earned.append(name)
-        elif frac >= 0.5:
-            verdict = "fragile"
-            fragile.append(name)
-        else:
-            verdict = "NOT EARNED — an artefact of a chosen number"
-            fragile.append(name)
-        print(f"  {name:<{width}}  {frac:6.1%}  {verdict}")
+        print(f"  {name:<{width}}  {shares[name]:6.1%}  {verdicts[name]}")
 
-    print(f"\n{len(earned)}/{len(CLAIMS)} claims are earned "
-          f"(hold in ≥{args.threshold:.0%} of perturbations).")
-    if fragile:
-        print("\nThese depend on numbers we chose, and must not be asserted as")
-        print("findings without that caveat:")
-        for n in fragile:
-            print(f"  - {n}  ({survived[n] / args.runs:.0%})")
+    tally = list(verdicts.values())
+    print(f"\nOf {len(CLAIMS)} claims, {tally.count('EARNED')} are earned (hold in "
+          f"≥{args.threshold:.0%} of perturbations) and {tally.count('by construction')} "
+          "are true by construction:")
+    for name in order:
+        if verdicts[name] == "by construction":
+            print(f"  - {name}: {BY_CONSTRUCTION[name]}")
+    print("\nThe rest depend on numbers we chose, and must not be asserted as")
+    print("findings without that caveat.")
     return 0
 
 

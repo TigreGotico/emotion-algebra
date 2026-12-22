@@ -51,6 +51,6 @@ Fitting is a clean follow-up:
 2. Rescale the factor scores onto our axis bounds.
 3. Re-register `prototypes.potency` and `prototypes.unpredictability` as `FITTED`,
    naming the script.
-4. Re-run `scripts/robustness.py` — it already tells us in advance how much would
-   change: every load-bearing claim survives ±50% perturbation of these axes at
-   **100%**, so the fit would sharpen the numbers without overturning the science.
+4. Re-run `scripts/robustness.py` — the anger and fear claims
+   depend only on the signs of these axes, so they stand while the fitted signs
+   agree with ours. The action-readiness labels depend on the sizes and can change.

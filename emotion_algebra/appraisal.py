@@ -69,9 +69,9 @@ _FIELD_CATEGORICAL: dict[str, dict[str, float]] = {
     # self/other/circumstance onto a single axis asserts that "other" is halfway
     # between "self" and "circumstance", which is not a claim their data makes.
     #
-    # It survives because the AFFECT CORE never reads this field — only the
-    # legacy Hourglass view does (appraisal_to_float_emotion), where it feeds a
-    # single 0.2-weighted term. Registered CALIBRATED in provenance.py.
+    # It survives because its weight is small: 0.25 of potency in the affect core
+    # (POTENCY_AGENCY_WEIGHT) and 0.2 of Aptitude in the legacy Hourglass view.
+    # Registered CALIBRATED in provenance.py.
     "agency":                 {"self": 1.0, "other": 0.5, "circumstance": 0.0},
     "coping_potential":       {"high": 1.0, "low": 0.0},
     "intrinsic_pleasantness": {"pleasant": 1.0, "unpleasant": 0.0},

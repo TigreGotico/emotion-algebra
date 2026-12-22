@@ -66,13 +66,12 @@ DEFAULT_HALF_LIFE: float = 300.0
 #: How close to the set point counts as "at rest" — a threshold on the core's own
 #: metric, roughly 5% of the space's diameter.
 #:
-#: Worth knowing: the claim ":func:`at_rest` is False at the ORIGIN" survives only
-#: **45%** of perturbations (``scripts/robustness.py``), because it holds only
-#: while the set point sits further from the origin than this tolerance. The
-#: CONCEPT — that core affect is always on, and rest is not a blank state
-#: (Barrett & Bliss-Moreau 2009) — is evidenced. The NUMERICAL assertion depends
-#: on magnitudes nobody has measured. Do not cite the latter as though it were
-#: the former.
+#: Worth knowing: ":func:`at_rest` is False at the ORIGIN" is true by construction.
+#: It holds while the set point sits further from the origin than this tolerance,
+#: and both numbers are ours. The CONCEPT — that core affect is always on, and
+#: rest is not a blank state (Barrett & Bliss-Moreau 2009) — is evidenced. The
+#: NUMERICAL assertion depends on magnitudes nobody has measured. Do not cite the
+#: latter as though it were the former.
 REST_TOLERANCE: float = 0.1
 
 #: The default resting set point.
@@ -103,9 +102,9 @@ SET_POINT = AffectState(
 #: (λ ≈ 2.25) — fitted to **monetary gambles**, which is a different domain, and
 #: never established for affective weighting.
 #:
-#: So 1.5 is a number we chose.  It is registered ``ASSUMED`` in
-#: :mod:`emotion_algebra.provenance`, and ``scripts/robustness.py`` reports which
-#: of the library's claims (if any) depend on it.
+#: So 1.5 is a number we chose.  It is registered ``CALIBRATED`` in
+#: :mod:`emotion_algebra.provenance`. "Bad news lands harder than good" depends on
+#: it: the claim holds in 82% of the runs of ``scripts/robustness.py``.
 NEGATIVITY_BIAS: float = 1.5
 
 

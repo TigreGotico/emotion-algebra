@@ -3,9 +3,13 @@
 This is the test that makes the provenance registry more than documentation: a
 new magic constant turns CI red until someone says what is behind it.
 """
+import ast
 import inspect
 import pkgutil
+import re
 from importlib import import_module
+from operator import attrgetter
+from pathlib import Path
 
 import pytest
 
@@ -148,15 +152,102 @@ class TestEveryMagicNumberIsRegistered:
         )
 
 
+#: The modules in which every number needs a row, inside functions too.
+CHECKED = ("homeostasis", "tendency", "appraisal", "neuro", "affect")
+
+
+def _numbers(source: str) -> dict:
+    """``{name: numbers}`` for every constant, class body and function in *source*.
+
+    Every literal of a module-level statement counts. Inside a class body or a
+    function, 0 and 1 (identities and scale bounds) and subscripts do not.
+    A nested function belongs to the function around it.
+    """
+    found = {}
+
+    def collect(node, name, nested):
+        if isinstance(node, ast.Subscript):
+            collect(node.value, name, nested)
+            return
+        if isinstance(node, ast.Constant):
+            v = node.value
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
+                if not (nested and v in (0, 1)):
+                    found.setdefault(name, set()).add(v)
+            return
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, ast.FunctionDef) and isinstance(node, ast.ClassDef):
+                collect(child, f"{name}.{child.name}", True)
+            else:
+                collect(child, name, nested)
+
+    for node in ast.parse(source).body:
+        if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+            collect(node, node.name, True)
+        elif isinstance(node, (ast.Assign, ast.AnnAssign)):
+            target = node.targets[0] if isinstance(node, ast.Assign) else node.target
+            collect(node, ast.unparse(target), False)
+        else:
+            collect(node, "<module>", False)
+    return found
+
+
+def _module_numbers(module: str) -> dict:
+    path = Path(emotion_algebra.__file__).parent / f"{module}.py"
+    return _numbers(path.read_text(encoding="utf-8"))
+
+
 class TestTheRegisterMatchesTheCode:
-    @pytest.mark.xfail(strict=True, reason="emotion-algebra#46")
-    def test_every_tendency_row_names_a_real_constant(self):
-        from emotion_algebra import tendency
+    """Every number has a row, and every row names a real constant."""
 
-        rows = [k.split(".", 1)[1] for k in provenance.all_constants() if k.startswith("tendency.")]
-        assert not [name for name in rows if not hasattr(tendency, name)]
+    def test_the_scan_sees_every_kind_of_number(self):
+        source = (
+            "PUBLIC = 1\n"
+            "_private: dict = {'a': {'b': -0.3}}\n"
+            "STATE = AffectState(potency=0.15)\n"
+            "NAMES = ('a', 'b')\n"
+            "class C:\n"
+            "    field: float = 0.5\n"
+            "    def method(self, w=0.7):\n"
+            "        def inner(x):\n"
+            "            return x * 2.0\n"
+            "        return inner(w)\n"
+            "def bounds(x):\n"
+            "    return min(1.0, max(0, x[2]))\n"
+        )
+        assert _numbers(source) == {
+            "PUBLIC": {1}, "_private": {0.3}, "STATE": {0.15},
+            "C": {0.5}, "C.method": {0.7, 2.0},
+        }
 
-    @pytest.mark.xfail(strict=True, reason="emotion-algebra#46")
-    @pytest.mark.parametrize("key", ["appraisal._FIELD_CATEGORICAL", "appraisal._LEGACY_DELTA_SCALE"])
-    def test_private_constants_are_registered(self, key):
-        assert key in provenance.all_constants()
+    @pytest.mark.parametrize("module", CHECKED)
+    def test_every_number_has_a_row(self, module):
+        located = {c.locator for c in provenance.all_constants().values()}
+        missing = {
+            f"{module}.{name}": numbers
+            for name, numbers in _module_numbers(module).items()
+            if f"{module}.{name}" not in located
+        }
+        assert not missing, f"numbers with no row in provenance.py: {missing}"
+
+    @pytest.mark.parametrize("key", sorted(provenance.all_constants()))
+    def test_every_row_names_a_real_constant(self, key):
+        row = provenance.of(key)
+        module, name = row.locator.split(".", 1)
+        live = attrgetter(name)(import_module(f"emotion_algebra.{module}"))
+        if module in CHECKED:
+            assert name in _module_numbers(module), f"{row.locator} holds no number"
+        if isinstance(row.value, str):  # a table, described in words
+            return
+        if callable(live):
+            literals = _module_numbers(module)[name]
+            claimed = row.value.values() if isinstance(row.value, dict) else row.value
+            assert set(claimed) == literals if module in CHECKED else set(claimed) <= literals
+        else:
+            assert row.value == live
+
+    def test_the_counts_in_the_docs_are_current(self):
+        page = Path(__file__).parents[1] / "docs" / "evidence.md"
+        rows = re.findall(r"^\| `([A-Z]+)` \|.*\| \*\*(\d+)\*\* \|$",
+                          page.read_text(encoding="utf-8"), re.M)
+        assert {tier.lower(): int(n) for tier, n in rows} == provenance.counts()

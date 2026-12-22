@@ -23,17 +23,18 @@ sentiment system.  Motivational direction tracks **potency**, not valence:
 Valence tells you whether it is good.  Potency tells you what you are going to do
 about it.
 
-What is earned, and what is not
--------------------------------
+What depends on the numbers, and what does not
+----------------------------------------------
 ``scripts/robustness.py`` perturbs every guessed coefficient in this module by
 ±50% and re-checks the library's claims. The result is worth knowing before you
 rely on this:
 
-* **The DIRECTION is earned.**  "Anger approaches while being unpleasant" holds in
-  **100%** of perturbations. So does "coping flips anger and fear". These follow
-  from the structure of the model, not from the numbers.
-* **The specific MODE is not.**  ``dominant_tendency(anger) == "antagonism"`` holds
-  in only **55%**; ``fear -> "avoidance"`` in **52%**.  Approach and antagonism
+* **The DIRECTION does not.**  "Anger approaches while being unpleasant" is true by
+  construction: avoidance is a product with ``max(0, -potency)``, so it is 0 for any
+  state with positive potency. The support for that rule is the literature above,
+  not the robustness run.
+* **The specific MODE does.**  ``dominant_tendency(anger) == "antagonism"`` holds
+  in only **57%** of runs; ``fear -> "avoidance"`` in **50%**.  Approach and antagonism
   are neighbouring readings of the same drive, and which of them wins the argmax
   depends on coefficients nobody has fitted.
 
