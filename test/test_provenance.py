@@ -146,3 +146,17 @@ class TestEveryMagicNumberIsRegistered:
             "these numbers are not registered in provenance.py and are not "
             "declared STRUCTURAL:\n  " + "\n  ".join(sorted(problems))
         )
+
+
+class TestTheRegisterMatchesTheCode:
+    @pytest.mark.xfail(strict=True, reason="emotion-algebra#46")
+    def test_every_tendency_row_names_a_real_constant(self):
+        from emotion_algebra import tendency
+
+        rows = [k.split(".", 1)[1] for k in provenance.all_constants() if k.startswith("tendency.")]
+        assert not [name for name in rows if not hasattr(tendency, name)]
+
+    @pytest.mark.xfail(strict=True, reason="emotion-algebra#46")
+    @pytest.mark.parametrize("key", ["appraisal._FIELD_CATEGORICAL", "appraisal._LEGACY_DELTA_SCALE"])
+    def test_private_constants_are_registered(self, key):
+        assert key in provenance.all_constants()
