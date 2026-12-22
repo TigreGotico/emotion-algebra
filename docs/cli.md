@@ -3,7 +3,7 @@
 covers: what the command line does
 source: emotion_algebra/__main__.py
 generated: no
-verify: python3 -c "import re,subprocess,sys;p=re.findall(r'^python -m emotion_algebra (.+)\n# (.+→.+)$',open('docs/cli.md').read(),re.M);sys.exit(not p or any(subprocess.run([sys.executable,'-m','emotion_algebra',a.strip(chr(34))],capture_output=True,text=True).stdout.strip()!=o for a,o in p))"
+verify: python3 -c 'import re,subprocess,sys,code,io,contextlib;import emotion_algebra as m;from emotion_algebra.emotions import EMOTIONS;t=open("docs/cli.md").read();R=lambda a:subprocess.run([sys.executable,"-m","emotion_algebra",*a],capture_output=True,text=True).stdout.strip();p=re.findall("(?m)^python -m emotion_algebra (.+)\n# (.+→.+)$",t);q=re.findall(r"(?ms)^```\n[$] python -m emotion_algebra info (\w+)\n(.*?)\n```",t);assert len(p)==5 and len(q)==3;s=re.findall("(?ms)^```python\n(>>> .*?)>>> exit",t)[0];x=re.findall("(?m)^>>> (.*)\n(.*)$",s);n=dict(vars(m),**EMOTIONS);bad=[a for a,o in p if R([a.strip(chr(34))])!=o]+[a for a,o in q if R(["info",a])!=o]+[a for a,o in x if repr(eval(a,n))!=o];sys.exit(1 if bad or len(x)!=3 else 0)'
 see: api_reference.md
 -->
 

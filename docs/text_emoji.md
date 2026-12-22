@@ -3,7 +3,7 @@
 covers: how to get emotion from text and emoji
 source: emotion_algebra/neural.py, emotion_algebra/multilingual.py, emotion_algebra/emoji.py, emotion_algebra/lang.py
 generated: no
-verify: python3 -c "import re,subprocess,sys,tempfile;p=re.findall(r'\x60{3}python\n((?:(?!\x60{3}).)*?)\x60{3}\n\n\x60{3}text\n(.*?)\x60{3}',open('docs/text_emoji.md').read(),re.S);d=tempfile.mkdtemp();sys.exit(not p or any(subprocess.run([sys.executable,'-c',c],cwd=d,capture_output=True,text=True).stdout!=o for c,o in p))"
+verify: python3 -c "import re,subprocess,sys,tempfile;p=re.findall(r'\x60{3}python\n((?:(?!\x60{3}).)*?)\x60{3}\n\n\x60{3}text\n(.*?)\x60{3}',open('docs/text_emoji.md').read(),re.S);d=tempfile.mkdtemp();subprocess.run([sys.executable,'-c','import emotion_algebra as e;e.affect_from_text(chr(97))'],cwd=d,capture_output=True);sys.exit(not p or any(subprocess.run([sys.executable,'-c',c],cwd=d,capture_output=True,text=True).stdout!=o for c,o in p))"
 see: models.md
 -->
 
@@ -43,10 +43,10 @@ A linear probe, shipped with the package as
 `emotion_algebra/deepmoji_probe.json`, maps the 64 emoji probabilities and eight
 typographic cues onto the affect core. Its arousal weights were fitted on
 **EmoBank** (Buechel & Hahn 2017) human ratings, the other axes on
-**GoEmotions** (Demszky et al. 2020) label prototypes. The fitting script is
-`scripts/validate/v3_deepmoji_probe.py`. Text input needs the `neural` extra.
+**GoEmotions** (Demszky et al. 2020) label prototypes. Text input needs the `neural` extra.
 
-The model weights (about 90 MB) download on first use and are cached.
+The model weights (about 90 MB) download on first use and are cached. The first
+call prints a download line to standard output.
 
 ```python
 import numpy as np
@@ -103,6 +103,25 @@ A direct emoji→emotion map, extensible with `register_emoji`. Note that
 `affect_from_text` already handles emoji well, DeepMoji was trained on exactly
 this signal, so reach for the map when you want an explicit, auditable lookup
 rather than a learned one.
+
+`register_emoji` lasts for one process:
+
+```python
+from emotion_algebra import from_emoji, register_emoji
+
+register_emoji("🤖", "trust")
+print(from_emoji("🤖"))
+```
+
+```text
+trust
+```
+
+To extend the map for every user, edit `_EMOJI_EMOTION_MAP_RAW` in
+`emotion_algebra/emoji.py`:
+
+1. Use an emotion name that `get_emotion` accepts.
+2. Cite the basis for the reading in the comment of the entry.
 
 ## No word lexicon
 

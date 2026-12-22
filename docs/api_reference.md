@@ -385,7 +385,7 @@ Constructor: `DeepMojiONNXAdapter(variant='fp32', cache_dir=None, top_k=10)`
 | `tendency` | `Mode`, `action_readiness`, `dominant_tendency` |
 | `homeostasis` | `SET_POINT`, `BASELINE_TEMPERAMENT`, `Temperament`, `at_rest`, `drive`, `drive_magnitude`, `perturb`, `relax` |
 | `neuro` | `NeuroState`, `MODULATORS`, `LOADINGS` |
-| `projection` | `convert`, `fidelity`, `explain_loss`, `conversion_views`, `Fidelity` |
+| `projection` | `convert`, `fidelity`, `explain_loss`, `views`, `Fidelity`. The top level exports `views` as `conversion_views` |
 | `evidence`, `provenance` | Evidence grades and the source of each number |
 
 See [the model](theory.md), [building an agent](agents.md) and [interop](interop.md). The full export list is `emotion_algebra.__all__`.

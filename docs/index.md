@@ -3,7 +3,7 @@
 covers: the reading order of the docs and one line for each page
 source: docs/
 generated: no
-verify: diff <(ls docs/*.md | grep -v index.md | xargs -n1 basename | sort) <(grep -o '([A-Za-z_-]*\.md)' docs/index.md | tr -d '()' | sort -u)
+verify: diff <(ls docs/*.md | grep -v index.md | xargs -n1 basename | sort) <(grep -o '([A-Za-z_-]*\.md)' docs/index.md | tr -d '()' | sort -u) && python3 -c 'import re,sys,subprocess;t=open("docs/index.md").read();c,o=re.findall("(?s)```python\n((?:(?!```).)*?)```\n\n```text\n(.*?)```",t)[0];import inspect,emotion_algebra as m;f=re.findall(r"(?m)^    (\w+), +# ",t);assert f==list(m.CORE_AXES) or f==list(inspect.signature(m.AffectState).parameters),f;sys.exit(subprocess.run([sys.executable,"-c",c],capture_output=True,text=True).stdout!=o)'
 see: quickstart.md
 -->
 

@@ -3,7 +3,7 @@
 covers: which laws the Hourglass algebra obeys
 source: emotion_algebra/plutchik.py, emotion_algebra/distance.py
 generated: no
-verify: python3 -c "from emotion_algebra import get_emotion as g; assert -(-g('rage')) == g('rage') and g('terror') == -g('rage') and g('anger') + (-g('anger')) == 0"
+verify: python3 -c 'import re,itertools;import emotion_algebra as m;from emotion_algebra.emotions import EMOTIONS;from emotion_algebra.feelings import FEELINGS;from emotion_algebra.float_emotion import FloatEmotion;t=open("docs/laws.md").read();E=dict(EMOTIONS);S=t.split("\n## ");G=lambda h:[re.split(" {4,}",l.strip())[0].split(" == ") for s in S if s.startswith(h) for b in re.findall("(?ms)^```\n(.*?)^```",s) for l in b.splitlines() if " == " in l];V=list(E.values());Q=lambda l,n:all(eval(x,n)==eval(l[0],n) for x in l[1:]);B=dict(E,neutral=m.Neutrality(),FloatEmotion=FloatEmotion,closest_emotion=m.closest_emotion);U=G("Identity")+G("Negation")+G("Conversion");A=G("Addition");assert len(U)==7 and len(A)==2,(U,A);assert all(Q(l,dict(B,e=e)) for l in U for e in V);assert all(Q(l,dict(B,e=e)) for l in G("Conversion") for e in FEELINGS.values());T=[(a,b,c) for d in {v.dimension.axis for v in V} for a,b,c in itertools.product([v for v in V if v.dimension.axis==d],repeat=3) if max(abs(x.emotional_flow+y.emotional_flow) for x,y in ((a,b),(b,c),(a,c)))<4 and abs(a.emotional_flow+b.emotional_flow+c.emotional_flow)<4];assert len(T)>50 and all(Q(l,dict(a=a,b=b,c=c)) for l in A for a,b,c in T)'
 see: cli.md
 -->
 
@@ -120,7 +120,7 @@ formula, and it is locked by `test_both_attention_poles_score_positive`.
 Round-tripping through the float space preserves identity:
 
 ```
-closest_emotion(FloatEmotion.from_emotion(e)) == e
+closest_emotion(FloatEmotion.from_emotion(e).as_array) == e
 ```
 for all 24 named emotions and all 40 feelings.
 
