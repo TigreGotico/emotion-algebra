@@ -1,9 +1,16 @@
+# Emotion Algebra
+<!-- agent-hint
+covers: which operators the Hourglass emotions have
+source: emotion_algebra/plutchik.py, emotion_algebra/composite_emotions.py
+generated: no
+verify: python3 -c "import re,subprocess,sys,tempfile;p=re.findall(r'\x60{3}python\n((?:(?!\x60{3}).)*?)\x60{3}\n\n\x60{3}text\n(.*?)\x60{3}',open('docs/algebra.md').read(),re.S);d=tempfile.mkdtemp();sys.exit(not p or any(subprocess.run([sys.executable,'-c',c],cwd=d,capture_output=True,text=True).stdout!=o for c,o in p))"
+see: laws.md
+-->
+
 > **Plutchik / Hourglass model.** Operator algebra over Cambria's
 > four signed axes, one of the [models](models.md) this library
 > implements, faithful to the source. See [models](models.md) for how it
 > maps onto the others.
-
-# Emotion Algebra
 
 All arithmetic operates on the signed integer axis of the Hourglass model.
 Each emotion occupies one of 24 named lattice points across four axes.
@@ -42,29 +49,39 @@ annoyance (+1) → anger (+2) → rage (+3) → mega rage (offset 1) → hyper r
 Two emotions on the same axis sum their flows:
 
 ```python
-annoyance + annoyance  # flow 1+1 = 2 → anger
-anger + anger          # flow 2+2 = 4 → mega rage (offset 1)
-joy + serenity         # flow 2+1 = 3 → ecstasy
+from emotion_algebra import get_emotion
+
+annoyance, anger, joy, serenity = (get_emotion(n) for n in ["annoyance", "anger", "joy", "serenity"])
+print(annoyance + annoyance)  # flow 1+1 = 2
+print(anger + anger)          # flow 2+2 = 4
+print(joy + serenity)         # flow 2+1 = 3
+```
+
+```text
+anger
+mega rage
+ecstasy
 ```
 ## Cross-axis composition
 
 Two emotions on **different** axes produce a `CompositeEmotion`:
 
 ```python
-from emotion_algebra.emotions import EMOTIONS
-from copy import copy
+from emotion_algebra import get_emotion
 
-joy   = copy(EMOTIONS["joy"])
-trust = copy(EMOTIONS["trust"])
-
-composite = joy + trust   # CompositeEmotion spanning Pleasantness + Aptitude
-composite.name            # → "love" (named dyad from COMPOSITE_EMOTIONS_NAMES)
-composite.valence         # → 2  (joy's Pleasantness flow)
-composite.arousal         # → 2  (max |flow| across components)
-composite.type            # → "excited positive"
+joy, trust = get_emotion("joy"), get_emotion("trust")
+composite = joy + trust   # spans Pleasantness and Aptitude
+print(type(composite).__name__)
+print(composite.name)
+print(composite.valence, composite.arousal, composite.type)
 ```
-The result is always a `CompositeEmotion`.  To get a named `Feeling` use
-`Feeling("love")` explicitly, see [feelings.md](feelings.md).
+
+```text
+CompositeEmotion
+pleasantness of joy, aptitude of trust
+2 2 excited positive
+```
+The result is always a `CompositeEmotion`. Its name describes its components, not the dyad. To get the named `Feeling`, use `get_feeling("love")`, see [Feelings](feelings.md).
 
 ## `*` operator
 
@@ -76,9 +93,15 @@ returns `CompositeEmotion`.
 All comparison operators compare `emotional_flow` values:
 
 ```python
-rage > anger      # True  (3 > 2)
-anger > annoyance # True  (2 > 1)
-fear < apprehension  # True  (-2 < -1)
+from emotion_algebra import get_emotion
+
+rage, anger, annoyance, fear, apprehension = (
+    get_emotion(n) for n in ["rage", "anger", "annoyance", "fear", "apprehension"])
+print(rage > anger, anger > annoyance, fear < apprehension)
+```
+
+```text
+True True True
 ```
 Comparing emotions from different axes is numerically valid but
 psychologically meaningless, use with care.
@@ -94,9 +117,17 @@ Flows beyond ±3 generate hyper-emotions with an `intensity_offset`:
 | ≥3 | `hyper` |
 
 ```python
-rage + 1    # "mega rage"   (offset=1)
-rage + 2    # "extreme rage" (offset=2)
-rage + 3    # "hyper rage"  (offset=3)
+from emotion_algebra import get_emotion
+
+rage = get_emotion("rage")
+for n in (1, 2, 3):
+    print(rage + n)
+```
+
+```text
+mega rage
+extreme rage
+hyper rage
 ```
 An in-range arithmetic result (e.g. `annoyance + 1 == anger`, `|flow| <= 3`)
 always carries `intensity_offset == 0`, only flow magnitudes beyond 3 are
@@ -107,7 +138,14 @@ always carries `intensity_offset == 0`, only flow magnitudes beyond 3 are
 Both operators accept an `int` or another same-dimension `Emotion`:
 
 ```python
-(anger >> annoyance) << annoyance == anger  # True, for any operand type
+from emotion_algebra import get_emotion
+
+anger, annoyance = get_emotion("anger"), get_emotion("annoyance")
+print((anger >> annoyance) << annoyance == anger)
+```
+
+```text
+True
 ```
 `>>` raises intensity (`self.flow + other.flow`). `<<` lowers it
 (`self.flow - other.flow`), the same convention for both `int` and

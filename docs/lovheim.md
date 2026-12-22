@@ -1,9 +1,16 @@
+# The Lövheim cube
+<!-- agent-hint
+covers: how the Lövheim cube is implemented
+source: emotion_algebra/lovheim.py
+generated: no
+verify: python3 -c "import re,subprocess,sys,tempfile;p=re.findall(r'\x60{3}python\n((?:(?!\x60{3}).)*?)\x60{3}\n\n\x60{3}text\n(.*?)\x60{3}',open('docs/lovheim.md').read(),re.S);d=tempfile.mkdtemp();sys.exit(not p or any(subprocess.run([sys.executable,'-c',c],cwd=d,capture_output=True,text=True).stdout!=o for c,o in p))"
+see: interop.md
+-->
+
 > **Lövheim's model.** A faithful implementation of Lövheim (2012),
 > graded `SPECULATIVE`, see [evidence](evidence.md). For the
 > library's own neurochemical layer, see
 > [neurochemistry](neurochemistry.md).
-
-# The Lövheim cube
 
 `emotion_algebra.lovheim` implements the neurochemical model of
 Lövheim (2012), *A new three-dimensional model for emotions and monoamine
@@ -16,8 +23,13 @@ cube whose eight corners are Tomkins' eight basic affects.
 ```python
 from emotion_algebra import LovheimPoint
 
-LovheimPoint(1.0, 1.0, 0.0).closest_affect()   # 'enjoyment/joy'
-LovheimPoint(0.5, 0.5, 0.5).is_baseline        # True
+print(LovheimPoint(1.0, 1.0, 0.0).closest_affect())
+print(LovheimPoint(0.5, 0.5, 0.5).is_baseline)
+```
+
+```text
+enjoyment/joy
+True
 ```
 ## The corners
 
@@ -47,7 +59,13 @@ volume of the sub-box opposite the point, and the eight weights are non-negative
 and sum to 1, a genuine distribution over the basic affects.
 
 ```python
-LovheimPoint(0.5, 0.5, 0.5).affect_blend()   # all eight at 0.125
+from emotion_algebra import LovheimPoint
+
+print(set(LovheimPoint(0.5, 0.5, 0.5).affect_blend().values()))
+```
+
+```text
+{0.125}
 ```
 ## Two things the cube cannot do
 
@@ -119,9 +137,12 @@ from emotion_algebra import EmotionalState, get_emotion
 
 state = EmotionalState()
 state.apply(get_emotion("ecstasy"))
+point = state.to_lovheim()  # the neurochemical readout
+print(round(point.serotonin, 2), round(point.dopamine, 2), round(point.noradrenaline, 2))
+```
 
-state.to_lovheim()                 # live neurochemical readout
-state.to_lovheim().affect_blend()  # distribution over Tomkins' affects
+```text
+1.0 1.0 0.0
 ```
 `deltas_from_baseline()` returns signed `(dopamine, serotonin, adrenaline)`
 displacements, the ordering downstream neurotransmitter consumers expect.
@@ -139,9 +160,8 @@ neurochemistry, which is the full agent pattern:
 needs → appraisal → Hourglass → cube → reaction
 ```
 `float_emotion_to_lovheim_deltas()` gives the signed version of the same readout.
-The older `float_emotion_to_neuro_deltas()` is **deprecated but unchanged**, it
-keeps its original non-negative contract, because the engine that consumes it
-depends on that sign convention. The replacement returns *signed* deltas and is
+`float_emotion_to_neuro_deltas()` is **deprecated**. It returns non-negative
+deltas, and its consumers depend on that sign convention. The replacement returns *signed* deltas and is
 not a drop-in substitution.
 
 ---

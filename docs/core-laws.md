@@ -1,10 +1,17 @@
 # The laws of the affect core
+<!-- agent-hint
+covers: which laws the affect core obeys
+source: emotion_algebra/affect.py, emotion_algebra/homeostasis.py
+generated: no
+verify: python3 -c "import re,subprocess,sys,tempfile;p=re.findall(r'\x60{3}python\n((?:(?!\x60{3}).)*?)\x60{3}\n\n\x60{3}text\n(.*?)\x60{3}',open('docs/core-laws.md').read(),re.S);d=tempfile.mkdtemp();sys.exit(not p or any(subprocess.run([sys.executable,'-c',c],cwd=d,capture_output=True,text=True).stdout!=o for c,o in p))"
+see: appraisal.md
+-->
 
 **Is it still an algebra?** Yes, a better-specified one.
 
-The old claim was that emotions form a *vector space*: they add, they scale, and
-every emotion has a negation. That claim is false, and it was load-bearing: it is
-what made the average of maximal rage and maximal terror come out as **calm**.
+A *vector space* model says that emotions add, scale, and that every emotion has a
+negation. That claim is false: it makes the average of maximal rage and maximal
+terror come out as **calm**.
 
 The true structure is three things at once, and each has laws that hold *exactly*, machine-checked in `test/test_core_laws.py` with `hypothesis`.
 
@@ -28,15 +35,14 @@ barycentric assoc.     blend(blend(a,b,p), c, q) = blend(a, blend(b,c,r), s)
                            where  s = 1 - (1-p)(1-q)   and   r = q/s
 ```
 **Stone's theorem** (1949) says the models of this theory are exactly the convex
-subsets of real vector spaces. So we have not abandoned rigour by giving up the
-vector space, we have said *precisely which subset of one* we live in.
+subsets of real vector spaces. Thus the model keeps its rigour without a
+vector space: it says *precisely which subset of one* we live in.
 
 Two consequences worth stating:
 
 - **Closure is free.** A convex combination of points in the core is *always* in
-  the core. `blend` never clamps, never saturates, never needs a guard. The old
-  additive algebra had to clamp constantly, and clamping is what broke
-  associativity there.
+  the core. `blend` never clamps, never saturates, never needs a guard. An
+  additive algebra must clamp, and clamping breaks associativity.
 - **Naive associativity is false**, and that is not a defect. A weight is a share
   of *what remains*, not a share of the whole, so the weights must be
   reparametrized, that is what the fourth axiom says. The library ships a
@@ -75,7 +81,14 @@ anywhere.
 That is not a design preference. It is a theorem, and the library tests it:
 
 ```python
-relax(any_state, dt=100_000, half_life=300)  ==  SET_POINT     # always
+from emotion_algebra import SET_POINT, prototype, relax
+
+state = relax(prototype("terror"), dt=100_000, half_life=300)
+print(state == SET_POINT)
+```
+
+```text
+True
 ```
 **And the attractor is not the origin.** Core affect is always on (Barrett &
 Bliss-Moreau 2009), "lack of emotion" is not a state anything occupies. Rest is
@@ -119,8 +132,7 @@ An algebra is defined as much by what it refuses to do. These are tested too.
 | **no `__add__`** | Emotions do not sum. They *mix*. Addition leaves the space. Convex mixture cannot. |
 | **no `__mul__`** | "Cross-axis product" was never an operation with a meaning. |
 
-The one thing the old algebra was proudest of, `-anger == fear`, is the one
-thing the evidence most clearly refutes. Anger and fear are **neighbours**: both
+The Hourglass identity `-anger == fear` is the claim that the evidence refutes most clearly. Anger and fear are **neighbours**: both
 unpleasant, both aroused, separated by *control*. It survives in the library as a
 lexical fact about **Plutchik's wheel** (`grade: METAPHOR`), where it belongs,
 and not as a law of the core.

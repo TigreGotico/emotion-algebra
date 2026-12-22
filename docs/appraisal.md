@@ -1,4 +1,11 @@
 # Appraisal
+<!-- agent-hint
+covers: how an appraisal becomes an emotion
+source: emotion_algebra/appraisal.py
+generated: no
+verify: python3 -c "import re,subprocess,sys,tempfile;p=re.findall(r'\x60{3}python\n((?:(?!\x60{3}).)*?)\x60{3}\n\n\x60{3}text\n(.*?)\x60{3}',open('docs/appraisal.md').read(),re.S);d=tempfile.mkdtemp();sys.exit(not p or any(subprocess.run([sys.executable,'-c',c],cwd=d,capture_output=True,text=True).stdout!=o for c,o in p))"
+see: neurochemistry.md
+-->
 
 `emotion_algebra.appraisal` implements Scherer's Component Process Model, the
 idea that an emotion is not triggered by an event but by an organism's
@@ -16,15 +23,20 @@ fight = Appraisal(goal_relevance="relevant", goal_congruence="incongruent",
 flight = Appraisal(goal_relevance="relevant", goal_congruence="incongruent",
                    agency="other", coping_potential="low")
 
-appraisal_to_emotion(fight).name    # 'anger'
-appraisal_to_emotion(flight).name   # 'fear'
+print(appraisal_to_emotion(fight).name)
+print(appraisal_to_emotion(flight).name)
+```
+
+```text
+anger
+fear
 ```
 The *same* obstructing event yields anger or fear depending on nothing but
 whether the organism believes it can cope. That flip is the model's whole point.
 
 ## The checks
 
-`Appraisal` takes **categorical** values:
+`Appraisal` takes a category or a number from 0 to 1 for each field:
 
 | Field | Values | Meaning |
 |---|---|---|
@@ -33,6 +45,8 @@ whether the organism believes it can cope. That flip is the model's whole point.
 | `goal_congruence` | `congruent` / `incongruent` | does it help or obstruct the goal |
 | `agency` | `self` / `other` / `circumstance` | who caused it |
 | `coping_potential` | `high` / `low` | can I act on it |
+| `intrinsic_pleasantness` | `pleasant` / `unpleasant` | is the thing itself pleasant |
+| `norm_compatibility` | `compatible` / `incompatible` | does it fit norms |
 | `control` | `high` / `low` | can anyone control it (arousal only) |
 | `urgency` | `high` / `low` | how urgently the event demands a reaction (arousal only) |
 
@@ -49,12 +63,19 @@ Hourglass axes rather than snapping to a name, so it can express partial and
 blended appraisals.
 
 ```python
-appraisal_to_float_emotion(fight).as_array     # sensitivity +0.25  (anger pole)
-appraisal_to_float_emotion(flight).as_array    # sensitivity -0.75  (fear pole)
+from emotion_algebra import Appraisal, appraisal_to_float_emotion
+
+for coping in ("high", "low"):
+    a = Appraisal(goal_relevance="relevant", goal_congruence="incongruent",
+                  agency="other", coping_potential=coping)
+    print(appraisal_to_float_emotion(a).as_array)  # sensitivity, attention, pleasantness, aptitude
 ```
-Note the continuous map produces *mild* magnitudes here, so `closest_emotion` on
-these vectors names the low-intensity tier (pensiveness / apprehension) rather
-than anger / fear. The axis sign, which is what carries the fight-or-flight
+
+```text
+[ 0.25  0.2  -0.35  0.1 ]
+[-0.75  0.2  -0.35 -0.4 ]
+```
+Note the continuous map produces *mild* magnitudes here, so these vectors are smaller than the named emotions of the discrete map. The axis sign, which is what carries the fight-or-flight
 distinction, flips exactly as the theory requires. If you want a name, use the
 discrete map. If you want a vector to do arithmetic on, use the continuous one.
 
@@ -93,25 +114,32 @@ identity, and it is the strongest argument for these axes over any others.
 | `arousal` | CPM checks, each step scaled by distance from neutral: unpleasant, obstructive, incompatible norms, and control with low power raise it; pleasant, conducive and no or low control lower it. Control steps need `control` set. `urgency` scales the obstructive step in proportion; unset, the full step applies |
 
 ```python
-from emotion_algebra import Appraisal, dominant
-from emotion_algebra.appraisal import appraisal_to_affect
+from emotion_algebra import Appraisal, appraisal_to_affect, dominant
 
-# One obstructing event. Vary NOTHING but whether you can cope with it.
-fight  = Appraisal(goal_relevance=0.9, goal_congruence=0.0, coping_potential=0.9)
-flight = Appraisal(goal_relevance=0.9, goal_congruence=0.0, coping_potential=0.1)
+# One obstructing event. Change only whether you can cope with it.
+for coping in (0.9, 0.1):
+    a = Appraisal(goal_relevance=0.9, goal_congruence=0.0, coping_potential=coping)
+    print(dominant(appraisal_to_affect(a)))
+```
 
-dominant(appraisal_to_affect(fight))    # 'rage'
-dominant(appraisal_to_affect(flight))   # 'fear'
+```text
+anger
+fear
 ```
 The dimensions of felt emotion turn out to be the dimensions of appraisal, because appraisal is what constructs the feeling.
 
 ## Straight through to neurochemistry
 
 ```python
-from emotion_algebra import NeuroState
+from emotion_algebra import Appraisal, NeuroState, appraisal_to_affect
 
-NeuroState.from_affect(appraisal_to_affect(flight))
-# high cortisol, low dopamine -- the chemistry of not being able to cope
+flight = Appraisal(goal_relevance=0.9, goal_congruence=0.0, coping_potential=0.1)
+n = NeuroState.from_affect(appraisal_to_affect(flight))
+print(round(n.cortisol, 2), round(n.dopamine, 2))  # baseline is 0.5
+```
+
+```text
+0.87 0.33
 ```
 The agent loop, end to end:
 

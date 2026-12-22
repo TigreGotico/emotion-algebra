@@ -1,8 +1,15 @@
+# The laws
+<!-- agent-hint
+covers: which laws the Hourglass algebra obeys
+source: emotion_algebra/plutchik.py, emotion_algebra/distance.py
+generated: no
+verify: python3 -c "from emotion_algebra import get_emotion as g; assert -(-g('rage')) == g('rage') and g('terror') == -g('rage') and g('anger') + (-g('anger')) == 0"
+see: cli.md
+-->
+
 > **Plutchik / Hourglass model.** This page documents the laws of the
 > *Hourglass* algebra, one of the [models](models.md) this library
 > implements. For the affect core's laws, see [core-laws](core-laws.md).
-
-# The laws
 
 emotion-algebra calls itself an algebra, so the laws it obeys are written down
 here and **machine-checked** in `test/test_laws.py` with

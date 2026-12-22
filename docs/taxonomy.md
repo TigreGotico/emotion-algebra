@@ -1,8 +1,15 @@
+# Emotion Taxonomy
+<!-- agent-hint
+covers: which emotions exist and which names collide
+source: emotion_algebra/emotions.py, emotion_algebra/taxonomy.py
+generated: no
+verify: python3 -c "import re,subprocess,sys,tempfile;p=re.findall(r'\x60{3}python\n((?:(?!\x60{3}).)*?)\x60{3}\n\n\x60{3}text\n(.*?)\x60{3}',open('docs/taxonomy.md').read(),re.S);d=tempfile.mkdtemp();sys.exit(not p or any(subprocess.run([sys.executable,'-c',c],cwd=d,capture_output=True,text=True).stdout!=o for c,o in p))"
+see: feelings.md
+-->
+
 > **Plutchik / Hourglass model.** The 24 named emotions and their axes,
 > as Plutchik and Cambria define them. One of the [models](models.md)
 > this library implements.
-
-# Emotion Taxonomy
 
 The Hourglass of Emotions (Cambria et al. 2012) defines four axes, each with
 three intensity levels per polarity (±1, ±2, ±3).
@@ -43,14 +50,16 @@ Aptitude:     admiration, trust, acceptance, boredom, disgust, loathing
 ## Accessing emotions
 
 ```python
-from emotion_algebra.emotions import EMOTIONS, POSITIVE_EMOTIONS, NEGATIVE_EMOTIONS
-from copy import copy
+from emotion_algebra.emotions import NEGATIVE_EMOTIONS, POSITIVE_EMOTIONS
 
-anger = copy(EMOTIONS["anger"])
-
-# POSITIVE_EMOTIONS: only Pleasantness > 0 (serenity, joy, ecstasy)
-# NEGATIVE_EMOTIONS: only Pleasantness < 0 (pensiveness, sadness, grief)
+# Only Pleasantness-axis emotions are in these lists.
 print([e.name for e in POSITIVE_EMOTIONS])
+print([e.name for e in NEGATIVE_EMOTIONS])
+```
+
+```text
+['serenity', 'joy', 'ecstasy']
+['pensiveness', 'sadness', 'grief']
 ```
 ## Two lineages, one name
 
@@ -84,16 +93,19 @@ name usually means, and the preference is explicit rather than a side-effect of
 import order:
 
 ```python
-from emotion_algebra import resolve, is_ambiguous, describe_collision
+from emotion_algebra import describe_collision, is_ambiguous, resolve
 
-resolve("love")                      # Feeling(joy + trust)          [default]
-resolve("love", prefer="composite")  # CompositeEmotion(ecstasy + admiration)
+print(type(resolve("love")).__name__)
+print(type(resolve("love", prefer="composite")).__name__)
+print(is_ambiguous("love"), is_ambiguous("joy"))
+print(describe_collision("love"))
+```
 
-is_ambiguous("love")                 # True   (case-insensitive)
-is_ambiguous("joy")                  # False
-
-describe_collision("love")
-# {'name': 'love', 'feeling': ['joy', 'trust'], 'composite': ['ecstasy', 'admiration']}
+```text
+Feeling
+CompositeEmotion
+True False
+{'name': 'love', 'feeling': ['joy', 'trust'], 'composite': ['ecstasy', 'admiration']}
 ```
 An unknown name returns `None`. An unknown `prefer` raises `ValueError`. Every
 collision's resolution is locked by a test, so the answer cannot drift.

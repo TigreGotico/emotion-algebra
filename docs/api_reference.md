@@ -1,4 +1,13 @@
 # API Reference
+<!-- agent-hint
+covers: the public classes and functions
+source: emotion_algebra/__init__.py
+generated: no
+verify: python3 -c "import re,subprocess,sys,tempfile;p=re.findall(r'\x60{3}python\n((?:(?!\x60{3}).)*?)\x60{3}\n\n\x60{3}text\n(.*?)\x60{3}',open('docs/api_reference.md').read(),re.S);d=tempfile.mkdtemp();sys.exit(not p or any(subprocess.run([sys.executable,'-c',c],cwd=d,capture_output=True,text=True).stdout!=o for c,o in p))"
+see: index.md
+-->
+
+This page lists the public symbols by module.
 
 ## `emotion_algebra.plutchik`
 
@@ -12,7 +21,7 @@ Core algebraic type. Represents a single named emotion on one Hourglass axis.
 | `emotional_flow` | `int` | Signed axis position: ±1/±2/±3, 0 for Neutrality |
 | `valence` | `int` | Pleasantness component only. 0 for non-Pleasantness axes |
 | `arousal` | `int` | `abs(emotional_flow)`, activation intensity |
-| `type` | `str` | Russell Circumplex category |
+| `type` | `str` | Russell Circumplex category, from `polarity` and `arousal` |
 | `intensity` | `str` | `"basic"` / `"mild"` / `"intense"` / hyper prefix |
 | `dimension` | `EmotionalDimension` | The axis this emotion belongs to |
 | `intensity_offset` | `int` | Extra intensity beyond ±3 |
@@ -63,9 +72,9 @@ One of four Hourglass axes.
 | `mild_emotion` / `mild_opposite` | `Emotion` | flow ±2 |
 | `intense_emotion` / `intense_opposite` | `Emotion` | flow ±3 |
 
-### `_circumplex_type(valence, arousal) → str`
+### `_circumplex_type(polarity, arousal) → str`
 
-Module-level helper. Classifies a `(valence, arousal)` pair into a Russell
+Module-level helper. Classifies a `(polarity, arousal)` pair into a Russell
 Circumplex category. Used by `Emotion.type`, `CompositeEmotion.type`,
 `Feeling.type`.
 
@@ -84,7 +93,7 @@ Multi-axis emotion spanning two Hourglass dimensions.
 | `valence` | `int` | Sum of Pleasantness-axis component flows |
 | `arousal` | `int` | `max(abs(e.emotional_flow) for e in components)` |
 | `type` | `str` | Russell Circumplex |
-| `name` | `str` | Named composite from `COMPOSITE_EMOTIONS_NAMES`, or descriptive fallback |
+| `name` | `str` | Named composite from `COMPOSITE_EMOTIONS_NAMES`, or a description of the components |
 | `emotion_vector` | `list[Emotion]` | 4-element vector |
 | `dimensions` | `list[EmotionalDimension]` | One per component |
 
@@ -180,11 +189,16 @@ updated, decayed, and queried. `state.py:EmotionalState`
 | `__mul__(scalar)` | `EmotionalState` | Scalar multiplication |
 
 ```python
+from emotion_algebra import EmotionalState, get_emotion
+
 state = EmotionalState()
 state.apply(get_emotion("joy"), weight=0.8).apply(get_emotion("trust"), weight=0.5)
 state.decay(0.9)
-state.dominant()   # → Emotion or None
-state.valence()    # → float
+print(state.dominant(), round(state.valence(), 2))
+```
+
+```text
+mix of serenity and acceptance 1.44
 ```
 ### `EmotionTimeline`
 
@@ -235,6 +249,12 @@ Dataclass encoding Scherer's Component Process Model (CPM) appraisal dimensions.
 | `goal_congruence` | `str \| None` | `"congruent"` / `"incongruent"` |
 | `agency` | `str \| None` | `"self"` / `"other"` / `"circumstance"` |
 | `coping_potential` | `str \| None` | `"high"` / `"low"` |
+| `intrinsic_pleasantness` | `str \| None` | `"pleasant"` / `"unpleasant"` |
+| `norm_compatibility` | `str \| None` | `"compatible"` / `"incompatible"` |
+| `control` | `str \| None` | `"high"` / `"low"` |
+| `urgency` | `str \| None` | `"high"` / `"low"` |
+
+Each field except `agency` also takes a number from 0 to 1.
 
 ### `appraisal_to_emotion(appraisal) → Emotion`
 
@@ -242,9 +262,15 @@ Maps an `Appraisal` to a primary emotion via a 16-rule table derived from Schere
 Returns `Neutrality()` if no rule matches. `appraisal.py:appraisal_to_emotion`
 
 ```python
+from emotion_algebra import Appraisal, appraisal_to_emotion
+
 a = Appraisal(goal_relevance="relevant", goal_congruence="incongruent",
               agency="other", coping_potential="low")
-appraisal_to_emotion(a)   # → fear
+print(appraisal_to_emotion(a))
+```
+
+```text
+fear
 ```
 ---
 
@@ -315,7 +341,7 @@ Converts `{emoji: probability}` distributions (as produced by DeepMoji / torchMo
 
 ---
 
-## `emotion_algebra.text`
+## Text functions (`emotion_algebra.neural`, `emotion_algebra.deepmoji`)
 
 ### `affect_from_text(text) → AffectState`
 
@@ -349,6 +375,21 @@ Constructor: `DeepMojiONNXAdapter(variant='fp32', cache_dir=None, top_k=10)`
 
 ---
 
+## Affect core
+
+| Module | Public names |
+|--------|--------------|
+| `affect` | `AffectState`, `CORE_AXES`, `ORIGIN`, `mixture` |
+| `prototypes` | `PROTOTYPES`, `prototype` |
+| `readout` | `label`, `dominant`, `entropy` |
+| `tendency` | `Mode`, `action_readiness`, `dominant_tendency` |
+| `homeostasis` | `SET_POINT`, `BASELINE_TEMPERAMENT`, `Temperament`, `at_rest`, `drive`, `drive_magnitude`, `perturb`, `relax` |
+| `neuro` | `NeuroState`, `MODULATORS`, `LOADINGS` |
+| `projection` | `convert`, `fidelity`, `explain_loss`, `conversion_views`, `Fidelity` |
+| `evidence`, `provenance` | Evidence grades and the source of each number |
+
+See [the model](theory.md), [building an agent](agents.md) and [interop](interop.md). The full export list is `emotion_algebra.__all__`.
+
 ## `emotion_algebra` (top-level)
 
 ### `EmotionAnalyzer`
@@ -370,4 +411,4 @@ from emotion_algebra import (
 )
 ```
 ---
-[← CLI reference](cli.md) · [Home](index.md) · [Maintainers guide →](MAINTAINERS_GUIDE.md)
+[← CLI reference](cli.md) · [Home](index.md)
