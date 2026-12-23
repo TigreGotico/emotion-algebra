@@ -3,7 +3,7 @@
 covers: why the core has these five coordinates
 source: emotion_algebra/affect.py, emotion_algebra/evidence.py, emotion_algebra/prototypes.py
 generated: no
-verify: python3 -c "import re,subprocess,sys,tempfile;p=re.findall(r'\x60{3}python\n((?:(?!\x60{3}).)*?)\x60{3}\n\n\x60{3}text\n(.*?)\x60{3}',open('docs/theory.md').read(),re.S);d=tempfile.mkdtemp();sys.exit(not p or any(subprocess.run([sys.executable,'-c',c],cwd=d,capture_output=True,text=True).stdout!=o for c,o in p))"
+verify: python3 -c "import re,subprocess,sys,tempfile,inspect;from emotion_algebra import AffectState;t=open('docs/theory.md').read();assert re.findall(r'(?m)^    (\w+), +# ',t)==list(inspect.signature(AffectState).parameters);p=re.findall(r'\x60{3}python\n(.*?)\x60{3}(?:\n\n\x60{3}text\n(.*?)\x60{3})?',t,re.S);d=tempfile.mkdtemp();sys.exit(not p or any((r:=subprocess.run([sys.executable,'-c',c],cwd=d,capture_output=True,text=True)).returncode or o and r.stdout!=o for c,o in p))"
 see: evidence.md
 -->
 
@@ -63,7 +63,7 @@ Fontaine, Scherer, Roesch & Ellsworth (2007), *The world of emotions is not
 two-dimensional*, derived four dimensions empirically and cross-culturally.
 That is the core, with one refinement.
 
-```python
+```
 AffectState(
     positivity,        # [0, 1]   separable hedonic channels...
     negativity,        # [0, 1]   ...so bittersweet is representable

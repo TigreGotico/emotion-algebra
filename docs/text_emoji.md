@@ -3,7 +3,7 @@
 covers: how to get emotion from text and emoji
 source: emotion_algebra/neural.py, emotion_algebra/multilingual.py, emotion_algebra/emoji.py, emotion_algebra/lang.py
 generated: no
-verify: python3 -c "import re,subprocess,sys,tempfile;p=re.findall(r'\x60{3}python\n((?:(?!\x60{3}).)*?)\x60{3}\n\n\x60{3}text\n(.*?)\x60{3}',open('docs/text_emoji.md').read(),re.S);d=tempfile.mkdtemp();subprocess.run([sys.executable,'-c','import emotion_algebra as e;e.affect_from_text(chr(97))'],cwd=d,capture_output=True);sys.exit(not p or any(subprocess.run([sys.executable,'-c',c],cwd=d,capture_output=True,text=True).stdout!=o for c,o in p))"
+verify: python3 -c "import re,subprocess,sys,tempfile;p=re.findall(r'\x60{3}python\n(.*?)\x60{3}(?:\n\n\x60{3}text\n(.*?)\x60{3})?',open('docs/text_emoji.md').read(),re.S);d=tempfile.mkdtemp();subprocess.run([sys.executable,'-c','import emotion_algebra as e;e.affect_from_text(chr(97))'],cwd=d,capture_output=True);sys.exit(not p or any((r:=subprocess.run([sys.executable,'-c',c],cwd=d,capture_output=True,text=True)).returncode and 'emotion-algebra[multilingual]' not in r.stderr or o and r.stdout!=o for c,o in p))"
 see: models.md
 -->
 
