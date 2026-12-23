@@ -169,11 +169,11 @@ print(provenance.report())                                # the full audit
 | --- | --- | --- |
 | `FITTED` | Derived from a dataset. The record names the script that did it, except for `neural.PROBE`: its script is not in the repository | **4** |
 | `PUBLISHED` | Copied verbatim from a named table | **0** |
-| `CALIBRATED` | A judgement call, with a stated rationale | **31** |
-| `STRUCTURAL` | Fixed by definition: a midpoint, a unit conversion, a print tolerance | **11** |
+| `CALIBRATED` | A judgement call, with a stated rationale | **33** |
+| `STRUCTURAL` | Fixed by definition: a midpoint, a unit conversion, a print tolerance | **9** |
 | `ASSUMED` | A bare number with no reason, **every one is a bug** | **0** |
 
-**31 of 46 registered constants are guesses.** Tests check the register in both
+**33 of 46 registered constants are guesses.** Tests check the register in both
 directions:
 
 - In `homeostasis`, `tendency`, `appraisal`, `neuro` and `affect`, every number
@@ -184,7 +184,13 @@ directions:
   place on the list of structural names in `test/test_provenance.py`.
 
 - Every row must name a constant that exists, and the recorded number must equal
-  the live number. A table that a row describes in words has no number to compare.
+  the live number. For a function, the row records its literals in source order,
+  without 0 and 1. The `neural.SATURATION_CAPS` row records only two of the literals
+  in its function. A table that a row describes in words has no number to compare.
+
+To add a constant, call `register_constant` for it in `emotion_algebra/provenance.py`.
+Then run `python scripts/robustness.py` and paste its output into the report below. A
+test fails while the pasted report is not equal to a run.
 
 ## Why they are not fitted
 
@@ -213,9 +219,10 @@ The direction is well-evidenced. The magnitude is ours. The library says so.
 You cannot validate a constant you have no data for. You **can** measure which of
 your conclusions depend on it.
 
-`scripts/robustness.py` scales each guessed constant that a claim reads by its own
+`scripts/robustness.py` scales each guessed constant that a claim depends on by its own
 random factor within ±50% (1000 runs, seed 0). Then it evaluates each claim again.
-The script lists the eight guessed constants that no claim reads.
+`UNREAD` in the script lists the 18 guessed constants that no claim depends on, and
+the reason for each.
 
 | Verdict | Meaning |
 | --- | --- |
@@ -229,17 +236,20 @@ interval at two standard errors. When the 90% or the 50% limit is inside the ran
 the claim gets the verdicts on both sides, because another seed can put it on the
 other side.
 
+`EARNED` means that a claim holds when our guesses change. It does not mean that it
+is a finding about people. Do not cite it as one.
+
 ```
-  coping chemistry flips anger and fear under identical threat  100.0% ( 99.6% to 100.0%)  EARNED
-  sadness -> withdrawal                                          95.6% ( 94.1% to  96.7%)  EARNED
-  grief -> withdrawal                                            89.8% ( 87.7% to  91.6%)  EARNED or fragile (90% limit is within the sampling error)
-  at the set point, nothing is demanded (rest)                   87.7% ( 85.5% to  89.6%)  fragile
-  surprise -> attending                                          87.3% ( 85.0% to  89.3%)  fragile
-  shame -> withdrawal                                            73.3% ( 70.4% to  76.0%)  fragile
-  joy -> affiliation                                             64.8% ( 61.7% to  67.8%)  fragile
-  anger -> antagonism                                            57.5% ( 54.3% to  60.6%)  fragile
-  disgust -> rejection                                           56.6% ( 53.4% to  59.7%)  fragile
-  fear -> avoidance                                              50.4% ( 47.2% to  53.6%)  fragile or NOT EARNED (50% limit is within the sampling error)
+  coping chemistry flips anger and fear under identical threat   97.7% ( 96.5% to  98.5%)  EARNED
+  sadness -> withdrawal                                          96.3% ( 94.9% to  97.3%)  EARNED
+  grief -> withdrawal                                            90.8% ( 88.8% to  92.5%)  EARNED or fragile (90% limit is within the sampling error)
+  at the set point, nothing is demanded (rest)                   89.1% ( 87.0% to  90.9%)  EARNED or fragile (90% limit is within the sampling error)
+  surprise -> attending                                          85.9% ( 83.6% to  88.0%)  fragile
+  shame -> withdrawal                                            73.7% ( 70.8% to  76.4%)  fragile
+  joy -> affiliation                                             64.1% ( 61.0% to  67.1%)  fragile
+  disgust -> rejection                                           54.8% ( 51.6% to  57.9%)  fragile
+  anger -> antagonism                                            54.2% ( 51.0% to  57.3%)  fragile
+  fear -> avoidance                                              51.0% ( 47.8% to  54.2%)  fragile or NOT EARNED (50% limit is within the sampling error)
   anger and fear separate on potency                            100.0% ( 99.6% to 100.0%)  by construction
   valence/arousal CANNOT separate anger from fear               100.0% ( 99.6% to 100.0%)  by construction
   rage + terror -> distress, not neutrality                     100.0% ( 99.6% to 100.0%)  by construction
@@ -251,16 +261,28 @@ other side.
   rest is mildly positive (the positivity offset)               100.0% ( 99.6% to 100.0%)  by construction
   every state relaxes home                                      100.0% ( 99.6% to 100.0%)  by construction
   every prototype names itself                                  100.0% ( 99.6% to 100.0%)  by construction
-  bad news lands harder than good (negativity bias)              81.9% ( 79.3% to  84.2%)  by construction
+  bad news lands harder than good (negativity bias)              83.5% ( 81.0% to  85.7%)  by construction
 ```
 
 ## What this means
 
-**The anger and fear claims are true by construction.** The signs in the model
-decide them, so no size of a guessed constant can break them. Their 100% is not
-evidence. Their support is the literature that fixed those signs: Smith & Ellsworth
-(1985), Lerner & Keltner (2001), and Carver & Harmon-Jones (2009). The script prints
-the reason for each of the twelve claims in this group:
+**Twelve claims are true by construction**, for three different reasons. Their share
+is not evidence for them.
+
+- **Signs or structure decide seven of them.** No size of a guessed constant can break
+  these: anger and fear separate on potency, anger approaches, coping flips anger and
+  fear, the two Lerner & Keltner claims, the return to rest, and the prototype names.
+  The support for the signs is the literature that fixed them: Smith & Ellsworth
+  (1985), Lerner & Keltner (2001), and Carver & Harmon-Jones (2009).
+
+- **Two read fitted coordinates only**, and the run does not change those: valence and
+  arousal cannot separate anger from fear, and rage + terror gives distress.
+
+- **Three read back constants that we chose**: rest is not the origin, rest is mildly
+  positive, and bad news lands harder than good. A large enough change does break
+  these.
+
+The script prints the reason for each:
 
 ```
   - anger and fear separate on potency: reads back the signs given to the two prototypes; scaling keeps a sign
@@ -277,23 +299,26 @@ the reason for each of the twelve claims in this group:
   - bad news lands harder than good (negativity bias): reads back NEGATIVITY_BIAS, which was chosen above 1
 ```
 
-**Two claims are earned.** Coping chemistry flips anger and fear under the same
-threat, and sadness leads to withdrawal.
+**Two claims are earned.** The first is that coping chemistry flips anger and fear
+under the same threat. Both sides have noradrenaline 0.95 and cortisol 0.95. Only
+dopamine and testosterone differ. The second is that sadness leads to withdrawal. We
+tuned the coefficients until the prototypes gave the modes that the literature
+describes, so this label is not an independent result.
 
-**Two claims lie on a limit.** `grief → withdrawal` lies on the 90% limit: seeds 0 to
-4 give 88.6% to 90.6%. `fear → avoidance` lies on the 50% limit: the same seeds give
-48.2% to 52.1%. Do not rely on either. A claim near a limit can be marked with
-one seed and not with another. Its range shows how near it is.
+**Three claims have a limit inside their range.** For seeds 0 to 4, `grief → withdrawal`
+gives 88.7% to 90.8%, and "at the set point, nothing is demanded" gives 86.4% to 89.1%.
+`fear → avoidance` gives 49.6% to 52.3%. Do not rely on them. A claim near a limit can
+be marked with one seed and not with another. Its range shows how near it is.
 
 **The negativity bias is true by construction.** The claim tests only that
-`NEGATIVITY_BIAS` is above 1, and we chose 1.5. Its 81.9% shows how often a 50% change
+`NEGATIVITY_BIAS` is above 1, and we chose 1.5. Its 83.5% shows how often a 50% change
 to 1.5 stays above 1. The direction has a source. The size does not.
 
-**Most action-readiness labels are fragile.** `anger → antagonism` holds in 57.5% of
-the draws, and `fear → avoidance` in 50.4%. Approach and antagonism are neighbouring
-readings of the same drive. Which one wins depends on coefficients that nobody has
-fitted. Prefer `action_readiness()`, the full distribution, over
-`dominant_tendency()`.
+**Most action-readiness labels are fragile.** `anger → antagonism` holds in 54.2% of
+the draws. In most of the others `rejection` wins. `fear → avoidance` holds in 51.0%,
+and in the others `attending` wins. Which mode wins depends on coefficients that nobody
+has fitted. Approach never wins over antagonism, because `HOSTILE_APPROACH_SHARE` stays
+below 1. Prefer `action_readiness()`, the full distribution, over `dominant_tendency()`.
 
 # Open gaps
 

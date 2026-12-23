@@ -1,14 +1,19 @@
 """The robustness report must measure what it says it measures."""
+import ast
 import importlib.util
+import re
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
 import pytest
 
-from emotion_algebra import provenance
+from emotion_algebra import provenance, tendency
 from emotion_algebra.affect import AffectState
+from emotion_algebra.prototypes import prototype
 
-SCRIPT = Path(__file__).parents[1] / "scripts" / "robustness.py"
+ROOT = Path(__file__).parents[1]
+SCRIPT = ROOT / "scripts" / "robustness.py"
 spec = importlib.util.spec_from_file_location("robustness", SCRIPT)
 robustness = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(robustness)
@@ -30,6 +35,69 @@ class TestClaimsReadThePerturbedConstants:
     def test_the_origin_claim_reads_the_perturbed_set_point(self, monkeypatch):
         monkeypatch.setattr("emotion_algebra.homeostasis.SET_POINT", AffectState(positivity=0.9))
         assert robustness.CLAIMS["rest is NOT the origin"]()
+
+
+class _RecordOperands(ast.NodeTransformer):
+    """Wraps each operand of a comparison in ``_seen(...)``."""
+
+    def visit_Compare(self, node):
+        self.generic_visit(node)
+        node.left, *node.comparators = [
+            ast.Call(ast.Name("_seen", ast.Load()), [x], [])
+            for x in (node.left, *node.comparators)
+        ]
+        return node
+
+
+@pytest.fixture(scope="module")
+def compared():
+    """What the claims compare, as a function: every operand and result."""
+    seen = []
+    tree = ast.parse(SCRIPT.read_text(encoding="utf-8"))
+    # The claims and their helpers: everything before BY_CONSTRUCTION.
+    end = next(i for i, n in enumerate(tree.body)
+               if isinstance(n, ast.AnnAssign) and n.target.id == "BY_CONSTRUCTION")
+    tree.body = tree.body[:end]
+    tree = ast.fix_missing_locations(_RecordOperands().visit(tree))
+    scope = {"__name__": "claims", "_seen": lambda x: (seen.append(x), x)[1]}
+    exec(compile(tree, str(SCRIPT), "exec"), scope)
+
+    def run():
+        seen.clear()
+        return [claim() for claim in scope["CLAIMS"].values()] + seen
+
+    return run
+
+
+class TestUnreadIsExact:
+    """A constant is unread when no size of it changes what a claim compares."""
+
+    @staticmethod
+    def _changes(compared, monkeypatch, locator):
+        """Whether any size of the constant at *locator* changes what is compared."""
+        baseline = compared()
+        monkeypatch.setattr(robustness, "_targets", lambda: [robustness._resolve(locator)])
+        before = robustness._snapshot()
+        for factor in (0.01, 0.5, 1.5, 100.0):
+            try:
+                robustness._perturb(lambda: factor)
+                if compared() != baseline:
+                    return True
+            finally:
+                robustness._restore(before)
+        return False
+
+    @pytest.mark.parametrize("locator", sorted(
+        {c.locator for c in provenance.guessed() if c.key not in robustness.UNREAD}))
+    def test_a_perturbed_constant_reaches_a_claim(self, compared, monkeypatch, locator):
+        assert self._changes(compared, monkeypatch, locator)
+
+    @pytest.mark.parametrize("locator", sorted(
+        # A number inside a function or a class body cannot be scaled.
+        {provenance.of(key).locator for key in robustness.UNREAD
+         if key != "neural.SATURATION_CAPS" and not isinstance(provenance.of(key).value, tuple)}))
+    def test_an_unread_constant_reaches_no_claim(self, compared, monkeypatch, locator):
+        assert not self._changes(compared, monkeypatch, locator)
 
 
 class TestPerturbation:
@@ -129,3 +197,42 @@ class TestVerdict:
     ])
     def test_the_interval_is_the_wilson_interval(self, share, runs, low, high):
         assert robustness.interval(share, runs) == pytest.approx((low, high))
+
+
+class TestTheDocsMatchTheRun:
+    def test_the_report_in_the_docs_is_current(self, capsys):
+        assert robustness.main([]) == 0
+        page = set((ROOT / "docs" / "evidence.md").read_text(encoding="utf-8").splitlines())
+        rows = [x for x in capsys.readouterr().out.splitlines() if x.startswith("  ")]
+        assert len(rows) == len(robustness.CLAIMS) + len(robustness.BY_CONSTRUCTION)
+        assert [x for x in rows if x not in page] == [], (
+            "paste the output of scripts/robustness.py into docs/evidence.md")
+
+    def test_the_rivals_in_the_docs_are_the_modes_that_win_instead(self):
+        rng = np.random.default_rng(0)
+        before = robustness._snapshot()
+        wins = {"anger": Counter(), "fear": Counter()}
+        try:
+            for _ in range(1000):
+                robustness._perturb(lambda: rng.uniform(0.5, 1.5))
+                for name, won in wins.items():
+                    won[tendency.dominant_tendency(prototype(name))] += 1
+                robustness._restore(before)
+        finally:
+            robustness._restore(before)
+        assert [m for m, _ in wins["anger"].most_common(2)] == ["antagonism", "rejection"]
+        assert [m for m, _ in wins["fear"].most_common(2)] == ["avoidance", "attending"]
+        for page in ("README.md", "docs/quickstart.md", "emotion_algebra/tendency.py"):
+            text = (ROOT / page).read_text(encoding="utf-8")
+            quoted = [int(n) for n in re.findall(r"\*\*(\d+)%\*\*", text)]
+            assert quoted == [round(wins["anger"]["antagonism"] / 10),
+                              round(wins["fear"]["avoidance"] / 10)], page
+
+
+class TestArguments:
+    @pytest.mark.parametrize("argv", [
+        ["--runs", "0"], ["--runs", "-1"], ["--spread", "1.5"], ["--spread", "0"]])
+    def test_an_impossible_value_is_a_usage_error(self, argv):
+        with pytest.raises(SystemExit) as stop:
+            robustness.main(argv)
+        assert stop.value.code == 2

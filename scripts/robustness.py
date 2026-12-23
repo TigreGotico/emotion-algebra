@@ -8,17 +8,17 @@ Frijda's tables are paywalled.
 You cannot validate a constant you have no data for. You **can** find out which
 of your conclusions depend on it.
 
-So: scale every guessed constant that a claim reads by a random factor, evaluate
+So: scale every guessed constant that a claim depends on by a random factor, evaluate
 the claims again, and count how often each still holds. ``UNREAD`` names the
-guessed constants that no claim reads. The verdicts:
+guessed constants that no claim depends on. The verdicts:
 
 ``EARNED``
     Some values of the constants break the claim, and at least 90% of the draws
-    do not.
+    do not. The claim is robust to our guesses. That is not evidence about people.
 ``by construction``
-    The run cannot count for or against the claim. Either it holds for every
-    positive size of the constants (their signs decide it), or it reads back a
-    constant that was chosen to make it true. ``BY_CONSTRUCTION`` gives the
+    The run cannot count for or against the claim. It holds for every positive
+    size of the constants, or it reads fitted coordinates that the run does not
+    perturb, or it reads back a constant that was chosen to make it true. ``BY_CONSTRUCTION`` gives the
     reason for each.
 ``fragile`` / ``NOT EARNED``
     Fewer than 90% / 50% of the draws keep it. It is an artefact of chosen
@@ -37,7 +37,7 @@ from __future__ import annotations
 import argparse
 import copy
 from importlib import import_module
-from typing import Any, Callable, Dict, List, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 
@@ -150,7 +150,7 @@ CLAIMS: Dict[str, Callable[[], bool]] = {
     # --- neurochemistry ---
     "coping chemistry flips anger and fear under identical threat":
         lambda: (_chemistry(noradrenaline=0.95, cortisol=0.95, dopamine=0.15).potency < 0
-                 < _chemistry(noradrenaline=0.90, dopamine=0.85, testosterone=0.9).potency),
+                 < _chemistry(noradrenaline=0.95, cortisol=0.95, dopamine=0.85, testosterone=0.9).potency),
 
     # --- readout ---
     "every prototype names itself":
@@ -191,12 +191,23 @@ BY_CONSTRUCTION: Dict[str, str] = {
 # Perturbation. Everything the provenance registry calls a guess.
 # ---------------------------------------------------------------------------
 
-#: Guessed constants that no claim reads, so perturbing them shows nothing.
+#: Guessed constants that no claim depends on: to scale one of them changes no
+#: number that a claim compares.
 UNREAD: Dict[str, str] = {
     "appraisal.APPRAISAL_COEFFS": "legacy Hourglass view only",
+    "appraisal.AROUSAL_MIDPOINT": "the appraisal claims do not compare arousal",
+    "appraisal.AROUSAL_STEPS": "the appraisal claims do not compare arousal",
+    "appraisal.Appraisal.to_float": "a judgement for novelty only, and the claims set novelty",
+    "appraisal.NEGATIVITY_NORM_WEIGHT": "the claims leave norm_compatibility unset",
+    "appraisal.NEGATIVITY_UNPLEASANTNESS_WEIGHT": "the claims leave pleasantness unset",
+    "appraisal.POSITIVITY_GOAL_WEIGHT": "the claims compare no positivity from a conducive event",
+    "appraisal.POSITIVITY_PLEASANTNESS_WEIGHT": "the claims leave pleasantness unset",
+    "appraisal.POTENCY_AGENCY_WEIGHT": "the claims leave agency unset",
     "appraisal._FIELD_CATEGORICAL": "the claims give numeric checks",
+    "appraisal._FloatAppraisal": "to_float sets every field",
     "appraisal._LEGACY_DELTA_SCALE": "legacy delta functions only",
     "appraisal.float_emotion_to_neuro_deltas": "deprecated legacy function",
+    "homeostasis.DEFAULT_HALF_LIFE": "the relaxation claim waits 100 half-lives, whatever their length",
     "lang.SATURATION_CAPS": "text layer only",
     "neural.SATURATION_CAPS": "text layer only",
     "pad._DOMINANCE_WEIGHTS": "legacy Hourglass view only",
@@ -207,13 +218,16 @@ UNREAD: Dict[str, str] = {
 GUESSED_PROTOTYPE_AXES = ("potency", "unpredictability")
 
 
+def _resolve(locator: str) -> Tuple[Any, str]:
+    """The object that holds the constant at *locator*, and its name there."""
+    module, _, name = locator.rpartition(".")
+    return import_module(f"emotion_algebra.{module}"), name
+
+
 def _targets() -> List[Tuple[Any, str]]:
-    """``(module, name)`` of every guessed constant that a claim reads."""
+    """``(module, name)`` of every guessed constant that a claim depends on."""
     locators = {c.locator for c in provenance.guessed() if c.key not in UNREAD}
-    return [
-        (import_module(f"emotion_algebra.{module}"), name)
-        for module, name in (loc.split(".") for loc in sorted(locators))
-    ]
+    return [_resolve(locator) for locator in sorted(locators)]
 
 
 def _scaled(value: Any, draw: Callable[[], float], axes: Tuple[str, ...] = N.CORE_AXES) -> Any:
@@ -298,14 +312,18 @@ def verdict(name: str, share: float, runs: int, threshold: float = 0.90) -> str:
     return "fragile" if share >= 0.5 else "NOT EARNED — an artefact of a chosen number"
 
 
-def main() -> int:
+def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--runs", type=int, default=1000)
     ap.add_argument("--spread", type=float, default=0.5, help="e.g. 0.5 = +/-50%%")
     ap.add_argument("--threshold", type=float, default=0.90,
                     help="below this, a claim is not earned")
     ap.add_argument("--seed", type=int, default=0)
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
+    if args.runs < 1:
+        ap.error("--runs must be at least 1")
+    if not 0.0 < args.spread < 1.0:
+        ap.error("--spread must be between 0 and 1: a factor of 0 or less removes a constant")
 
     rng = np.random.default_rng(args.seed)
     shares = survival(args.runs, lambda: rng.uniform(1.0 - args.spread, 1.0 + args.spread))
@@ -313,7 +331,7 @@ def main() -> int:
 
     guessed = len(provenance.guessed())
     print(f"ROBUSTNESS  ({args.runs} runs, seed {args.seed}, ±{args.spread:.0%} on the "
-          f"{guessed - len(UNREAD)} guessed constants that a claim reads; "
+          f"{guessed - len(UNREAD)} guessed constants that a claim depends on; "
           f"{guessed} of {len(provenance.all_constants())} registered are guessed)\n")
 
     width = max(len(n) for n in CLAIMS)

@@ -9,7 +9,8 @@ This module records where each number came from.  ``test/test_provenance.py``
 checks the register in both directions.  In ``homeostasis``, ``tendency``,
 ``appraisal``, ``neuro`` and ``affect`` every number needs a row, inside functions
 too, except 0, 1 and subscripts.  In the rest of the package every public
-module-level number needs one.  And every row must name a constant that exists.
+module-level number needs one, or a place on the list of structural names in that
+test.  And every row must name a constant that exists.
 
     >>> from emotion_algebra import provenance
     >>> provenance.of("homeostasis.NEGATIVITY_BIAS").trustworthy
@@ -617,19 +618,19 @@ register_constant(
 
 # ---------------------------------------------------------------------------
 # The categorical scale, the legacy read-out, and numbers inside functions.
-# The value of a function row is the set of its literals other than 0 and 1.
+# The value of a function row is its literals other than 0 and 1, in source order.
 # ---------------------------------------------------------------------------
 
 register_constant(
     "appraisal._FIELD_CATEGORICAL",
     "9 checks x categorical levels",
     Provenance.CALIBRATED,
-    cite="Two-level checks take the poles of [0, 1]. Agency is ours: Smith & "
-         "Ellsworth (1985) recover human agency and situational control as two "
-         "dimensions, not as one scale.",
-    note="Only agency 'other' = 0.5 is a judgement. It says that another person "
-         "gives as much power as an unknown agent. potency reads it through "
-         "POTENCY_AGENCY_WEIGHT.",
+    cite="Two-level checks take the poles of [0, 1]. The agency scale is ours: Smith "
+         "& Ellsworth (1985) recover self-other responsibility/control and "
+         "situational control as two dimensions, not as one scale.",
+    note="The three agency levels (self 1.0, other 0.5, circumstance 0.0) are a "
+         "judgement: no source ranks the agents by power. potency reads them "
+         "through POTENCY_AGENCY_WEIGHT.",
 )
 register_constant(
     "appraisal._LEGACY_DELTA_SCALE", 0.15, Provenance.CALIBRATED,
@@ -639,7 +640,7 @@ register_constant(
          "affect core does not read it.",
 )
 register_constant(
-    "appraisal.float_emotion_to_neuro_deltas", (2, 4.0), Provenance.CALIBRATED,
+    "appraisal.float_emotion_to_neuro_deltas", (2, 4.0, 4.0), Provenance.CALIBRATED,
     cite="NO SOURCE. 4 is a hand-chosen divisor on two sums of two axes each. 2 "
          "is the stack level of the deprecation warning.",
     note="Deprecated function. float_emotion_to_lovheim_deltas replaces it and "
@@ -647,30 +648,39 @@ register_constant(
 )
 
 _MIDPOINT = "0.5 is the midpoint of the [0, 1] scale of each appraisal check"
+_UNKNOWN = (
+    "For a check that is centred on 0.5 the default has no effect. Novelty is not "
+    "centred: it is copied to unpredictability, which rests at 0.15, so an unset "
+    "novelty asserts a half-unexpected event. That is a judgement, and it can "
+    "decide the result: an obstructing event with low coping reads as fear with "
+    "0.5 and as grief with 0.15. Set novelty when you know it."
+)
 _RESCALE = "2 maps a half-range of 0.5 onto a full range of 1"
 
 register_constant(
-    "appraisal.Appraisal.to_float", (0.5,), Provenance.STRUCTURAL,
-    cite=_MIDPOINT + ": an unknown check says nothing in either direction.",
+    "appraisal.Appraisal.to_float", (0.5,), Provenance.CALIBRATED,
+    cite=_MIDPOINT + ". No source says what an unknown check is worth.",
+    note=_UNKNOWN,
 )
 register_constant(
-    "appraisal._FloatAppraisal", (0.5,), Provenance.STRUCTURAL,
+    "appraisal._FloatAppraisal", (0.5,) * 9, Provenance.CALIBRATED,
     cite=_MIDPOINT + ", the same default as Appraisal.to_float.",
+    note=_UNKNOWN,
 )
 register_constant(
-    "appraisal.appraisal_to_float_emotion", (0.5,), Provenance.STRUCTURAL,
+    "appraisal.appraisal_to_float_emotion", (0.5,) * 7, Provenance.STRUCTURAL,
     cite=_MIDPOINT + "; subtracting it centres the check at 0.",
 )
 register_constant(
-    "appraisal.appraisal_to_affect", (2.0,), Provenance.STRUCTURAL,
+    "appraisal.appraisal_to_affect", (2.0,) * 7, Provenance.STRUCTURAL,
     cite=_RESCALE + ": 2x - 1 centres a [0, 1] check on [-1, 1].",
 )
 register_constant(
-    "appraisal._arousal_shift", (0.5, 2.0), Provenance.STRUCTURAL,
+    "appraisal._arousal_shift", (2.0,) + (0.5,) * 5, Provenance.STRUCTURAL,
     cite=_MIDPOINT + ". " + _RESCALE + ".",
 )
 register_constant(
-    "appraisal.float_emotion_to_lovheim_deltas", (2.0,), Provenance.STRUCTURAL,
+    "appraisal.float_emotion_to_lovheim_deltas", (2.0,) * 3, Provenance.STRUCTURAL,
     cite=_RESCALE + ": a full-corner excursion gives a delta of `scale`.",
 )
 register_constant(

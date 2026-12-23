@@ -77,9 +77,9 @@ dominant_tendency(prototype("joy"))      # 'affiliation' -- draw close
 > **Trust the direction. Prefer the distribution.** The signs in the model
 > make anger approach while being unpleasant, whatever the size of the guessed
 > coefficients. *Which* mode wins the argmax does depend on them. With each
-> coefficient changed by up to 50%, `anger → antagonism` holds in **57%** of the runs
-> and `fear → avoidance` in **50%**. Approach and antagonism are neighbouring readings
-> of the same drive. Use
+> coefficient changed by up to 50%, `anger → antagonism` holds in **54%** of the runs
+> and `fear → avoidance` in **51%**. In most of the other runs `rejection` wins for
+> anger and `attending` wins for fear. Use
 > `action_readiness()` (the full distribution) when the answer matters, and treat
 > `dominant_tendency()` as the convenience it is. See
 > [the reliability report](evidence.md#reliability).

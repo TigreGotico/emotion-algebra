@@ -31,12 +31,12 @@ rely on this:
 
 * **The DIRECTION does not.**  "Anger approaches while being unpleasant" is true by
   construction: avoidance is a product with ``max(0, -potency)``, so it is 0 for any
-  state with positive potency. The support for that rule is the literature above,
-  not the robustness run.
+  state with positive potency. The literature above supports the direction, not the
+  exact zero, which is ours. The robustness run supports neither.
 * **The specific MODE does.**  ``dominant_tendency(anger) == "antagonism"`` holds
-  in only **57%** of runs; ``fear -> "avoidance"`` in **50%**.  Approach and antagonism
-  are neighbouring readings of the same drive, and which of them wins the argmax
-  depends on coefficients nobody has fitted.
+  in only **54%** of runs; ``fear -> "avoidance"`` in **51%**.  In most of the other
+  runs ``rejection`` wins for anger and ``attending`` wins for fear.  Which mode wins
+  the argmax depends on coefficients nobody has fitted.
 
 So: **trust the direction, and prefer the distribution.**  :func:`action_readiness`
 returns all nine modes with their weights; :func:`dominant_tendency` is an argmax

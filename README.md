@@ -110,9 +110,9 @@ dominant_tendency(prototype("joy"))      # 'affiliation' -- draw close
 > **Trust the direction. Prefer the distribution.** The signs in the model
 > make anger approach while being unpleasant, whatever the size of the guessed
 > coefficients. *Which* mode wins the argmax does depend on them. With each
-> coefficient changed by up to 50%, `anger → antagonism` holds in **57%** of the runs
-> and `fear → avoidance` in **50%**. Approach and antagonism are neighboring readings
-> of the same drive. Use
+> coefficient changed by up to 50%, `anger → antagonism` holds in **54%** of the runs
+> and `fear → avoidance` in **51%**. In most of the other runs `rejection` wins for
+> anger and `attending` wins for fear. Use
 > `action_readiness()` (the full distribution) when the answer matters, and treat
 > `dominant_tendency()` as the convenience it is. See
 > [the robustness report](docs/evidence.md#reliability).
@@ -168,7 +168,7 @@ from emotion_algebra import NeuroState
 
 # Same threat. Only the coping chemistry differs.
 NeuroState(noradrenaline=.95, cortisol=.95, dopamine=.15).to_affect()   # potency -0.77 -> fear
-NeuroState(noradrenaline=.90, dopamine=.85, testosterone=.9).to_affect() # potency +0.86 -> approach
+NeuroState(noradrenaline=.95, cortisol=.95, dopamine=.85, testosterone=.9).to_affect()  # potency +0.40 -> approach
 ```
 
 Neuromodulators are mapped to **computational roles**: dopamine as

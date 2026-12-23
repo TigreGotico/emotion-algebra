@@ -64,8 +64,8 @@ _FIELD_CATEGORICAL: dict[str, dict[str, float]] = {
     "goal_congruence":        {"congruent": 1.0, "incongruent": 0.0},
     # NOTE: this collapses two distinct things onto one scalar, and it is worth
     # knowing before you rely on it. Smith & Ellsworth (1985) recovered agency as
-    # TWO separate dimensions: *human agency* (was it me or another person?) and
-    # *situational control* (was anyone responsible at all?). Folding
+    # TWO separate dimensions: *self-other responsibility/control* (was it me or
+    # another person?) and *situational control* (was anyone responsible at all?). Folding
     # self/other/circumstance onto a single axis asserts that "other" is halfway
     # between "self" and "circumstance", which is not a claim their data makes.
     #

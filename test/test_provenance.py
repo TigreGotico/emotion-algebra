@@ -160,11 +160,12 @@ CHECKED = ("homeostasis", "tendency", "appraisal", "neuro", "affect")
 
 
 def _numbers(source: str) -> dict:
-    """``{name: numbers}`` for every constant, class body and function in *source*.
+    """``{name: [numbers]}`` for every constant, class body and function in *source*.
 
     Every literal of a module-level statement counts. Inside a class body or a
     function, 0 and 1 (identities and scale bounds) and subscripts do not.
-    A nested function belongs to the function around it.
+    A nested function belongs to the function around it. The numbers keep their
+    source order and their repeats.
     """
     found = {}
 
@@ -176,7 +177,7 @@ def _numbers(source: str) -> dict:
             v = node.value
             if isinstance(v, (int, float)) and not isinstance(v, bool):
                 if not (nested and v in (0, 1)):
-                    found.setdefault(name, set()).add(v)
+                    found.setdefault(name, []).append(v)
             return
         for child in ast.iter_child_nodes(node):
             if isinstance(child, ast.FunctionDef) and isinstance(node, ast.ClassDef):
@@ -188,8 +189,9 @@ def _numbers(source: str) -> dict:
         if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
             collect(node, node.name, True)
         elif isinstance(node, (ast.Assign, ast.AnnAssign)):
-            target = node.targets[0] if isinstance(node, ast.Assign) else node.target
-            collect(node, ast.unparse(target), False)
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            for target in targets:
+                collect(node.value, ast.unparse(target), False)
         else:
             collect(node, "<module>", False)
     return found
@@ -206,6 +208,7 @@ class TestTheRegisterMatchesTheCode:
     def test_the_scan_sees_every_kind_of_number(self):
         source = (
             "PUBLIC = 1\n"
+            "FIRST = _second = 1.5\n"
             "_private: dict = {'a': {'b': -0.3}}\n"
             "STATE = AffectState(potency=0.15)\n"
             "NAMES = ('a', 'b')\n"
@@ -217,10 +220,13 @@ class TestTheRegisterMatchesTheCode:
             "        return inner(w)\n"
             "def bounds(x):\n"
             "    return min(1.0, max(0, x[2]))\n"
+            "def halves(x, y):\n"
+            "    return x / 4.0 + y / 2.0 + x / 4.0\n"
         )
         assert _numbers(source) == {
-            "PUBLIC": {1}, "_private": {0.3}, "STATE": {0.15},
-            "C": {0.5}, "C.method": {0.7, 2.0},
+            "PUBLIC": [1], "FIRST": [1.5], "_second": [1.5],
+            "_private": [0.3], "STATE": [0.15],
+            "C": [0.5], "C.method": [0.7, 2.0], "halves": [4.0, 2.0, 4.0],
         }
 
     @pytest.mark.parametrize("module", CHECKED)
@@ -244,8 +250,11 @@ class TestTheRegisterMatchesTheCode:
             return
         if callable(live):
             literals = _module_numbers(module)[name]
-            claimed = row.value.values() if isinstance(row.value, dict) else row.value
-            assert set(claimed) == literals if module in CHECKED else set(claimed) <= literals
+            if module in CHECKED:
+                assert list(row.value) == literals
+            else:  # the row covers some of the literals: they appear in its order
+                rest = iter(literals)
+                assert all(v in rest for v in row.value.values())
         else:
             assert row.value == live
 
