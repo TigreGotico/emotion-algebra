@@ -84,7 +84,8 @@ for text in ["this is wonderful", "this is wonderful!!!", "THIS IS COMPLETELY UN
 0.9 -0.51 THIS IS COMPLETELY UNACCEPTABLE!!!
 ```
 
-A reading of arousal is weaker than a fine-tuned transformer could give.
+The DeepMoji model downloads on first use to `~/.cache/deepmoji`. Set `DEEPMOJI_CACHE`
+to use another directory.
 
 ## Emoji
 
@@ -130,11 +131,35 @@ word senses, so it can read "I'm scared I've broken something" as anger.
 
 ## The language boundary
 
-The text layer reads **English**. Hand it anything else and it raises
-`UnsupportedLanguageError`.
+**The text layer does not detect the language of a text.** It reads every text as
+English unless you pass `lang`:
 
-That refusal is deliberate, and it is worth being precise about why, because
-"unsupported" usually means *degraded* and here it means something worse.
+| `lang` | What happens |
+|---|---|
+| not set, or `"en"` | DeepMoji and the English cues read the text, whatever its language |
+| `"pt"`, `"ar"` | the [experimental multilingual probe](#portuguese-and-arabic-experimental) reads it |
+| any other code | `UnsupportedLanguageError` |
+
+So a text in another language without `lang` gives a wrong number and no error. This
+Arabic sentence means "I am very angry with you":
+
+```python
+from emotion_algebra import affect_from_text, dominant
+from emotion_algebra.lang import UnsupportedLanguageError
+
+print(dominant(affect_from_text("أنا غاضب جدا منك")))
+try:
+    affect_from_text("Ich bin wütend", lang="de")
+except UnsupportedLanguageError:
+    print("refused")
+```
+
+```text
+interest
+refused
+```
+
+Find the language first, and pass it.
 
 DeepMoji was trained on English tweets. The eight typographic cues around it are
 English orthography, `?` is the question mark, capital letters are shouting,
@@ -152,14 +177,15 @@ And the emphasis-stripping guard, the thing that stops `!` being read as
 excitement and quietly neutralising the valence of *"this is unacceptable!!!"*, is an ASCII regex. On Arabic it matches nothing, so the guard silently does
 nothing and the bug it exists to prevent comes straight back.
 
-**None of this raises.** It returns an `AffectState`: five plausible floats, with
+**None of this raises** when `lang` is not set. It returns an `AffectState`: five plausible floats, with
 no indication that four of the eight arousal cues were structurally dead and the
 encoder was reading a language it has never seen. An affect reading is consumed
 as *evidence* by everything downstream of it, the tendency it implies, the drive
 it creates, the reply it shapes. A wrong one does not degrade that decision, it
 corrupts it, silently, forever.
 
-So the text layer refuses. **A confident wrong number is worse than no number.**
+So the text layer refuses each `lang` code that it has no evaluated encoder for. **A
+confident wrong number is worse than no number.**
 
 ### What is *not* refused
 
@@ -223,20 +249,26 @@ The transfer is tested on [XED](https://github.com/Helsinki-NLP/XED) by
   distinction on potency is **not** established for Arabic.
 
 The XED labels for both languages are projected across subtitle alignments, so
-they are weak gold.
+they are weak gold. The Portuguese set is the `pt` file of XED. XED has a separate
+`br` file for Brazilian Portuguese, which is not evaluated.
 
 ### Why the prototypes are not translated
 
-Only the *coordinates'* names could be. The coordinates themselves stay canonical
-and language-neutral, because **there is no human-rated Arabic
-valence/arousal/dominance lexicon in existence.** The Arabic entries in the
-widely-used NRC lexicon family are *machine translations* of English sentiment
-scores: English raters' judgements in Arabic clothing. Fitting Arabic prototypes
-on them would launder an English opinion into an Arabic-looking number, which is
-precisely the failure this library exists to name. The only open Portuguese norms
-are Brazilian.
+Only the names are translated. The coordinates stay canonical and
+language-neutral, because the library has not fitted or checked them in another
+language:
 
-`prototypes.cross_lingual_transfer` is graded `CONTESTED` for exactly this reason:
+- **Arabic.** No human-rated Arabic norms with valence, arousal and dominance were
+  located. ANLAW (Azar & Sorace, AMLaP 2021) rates 422 Lebanese Arabic words on
+  valence and arousal, but not on dominance. The Arabic entries in the widely-used
+  NRC lexicon family are *machine translations* of English sentiment scores. They
+  record the judgements of English raters, so they are not used here.
+- **Portuguese.** Soares et al. (2012) give valence, arousal and dominance for 1,034
+  European Portuguese words ([DOI 10.3758/s13428-011-0131-7](https://doi.org/10.3758/s13428-011-0131-7)).
+  The ratings are in the open supplement. The prototypes are not yet compared with
+  them.
+
+`prototypes.cross_lingual_transfer` is graded `CONTESTED` for this reason:
 GRID supports the four *dimensions* replicating across cultures, but not the
 *per-term positions*.
 
@@ -261,9 +293,9 @@ angústia
 is the whole point.
 
 `raiva` returns the same point in the core as `anger` because this library
-*assumes* it is the same point, not because it has checked. It cannot check.
-There is no human-rated Arabic affective lexicon to check against, and the open
-Portuguese norms are Brazilian. So `prototypes.cross_lingual_transfer` is graded
+*assumes* it is the same point, not because it has checked. The Portuguese norms of
+Soares et al. (2012) make a check possible. For Arabic, no norms with dominance were
+located. So `prototypes.cross_lingual_transfer` is graded
 `CONTESTED`, and a translated label is a **label**, never a finding about
 Portuguese or Arabic emotion terms.
 

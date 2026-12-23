@@ -97,7 +97,8 @@ third axis at all.
 **What PAD loses:** `unpredictability` (it has no such axis), and **ambivalence**, a single signed Pleasure cannot represent positivity and negativity co-active, so
 bittersweet reads as mild.
 
-> **A caveat worth knowing.** The core's `potency` means *appraised coping*, > "can I act on this?", while PAD's dominance, as humans rate it, means how
+> **A caveat worth knowing.** The core's `potency` means *appraised coping*,
+> "can I act on this?", while PAD's dominance, as humans rate it, means how
 > in-control you *feel* while in the grip of the state. They are related,
 > but they are not the same construct: people rate `rage` as *less* dominant than
 > `anger`, because being enraged is not being in control. The ordering that

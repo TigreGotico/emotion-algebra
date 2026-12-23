@@ -159,6 +159,6 @@ bare `numpy.ndarray`. In particular `CompositeEmotion * Emotion` computes the
 2×2 matrix product of the two `as_matrix` representations and projects the
 flattened result back into a `FloatEmotion` via
 `FloatEmotion.from_embedding`, rather than returning the raw matrix.
-```
+
 ---
 [← Feelings](feelings.md) · [Home](index.md) · [Hourglass laws →](laws.md)

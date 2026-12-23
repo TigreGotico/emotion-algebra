@@ -107,8 +107,7 @@ antipodal at any dimension count.
 
 Consequences, all deliberate:
 
-
-* `from_float_emotion()` finds a **least-squares pre-image** by Levenberg, Marquardt
+* `from_float_emotion()` finds a **least-squares pre-image** by Levenberg-Marquardt
   from nine seeds (the eight corners plus baseline), with an analytic Jacobian.
 * Where several pre-images are equally exact, it prefers the one **closest to
   baseline**. Of two equally faithful readings of the same affect, the less

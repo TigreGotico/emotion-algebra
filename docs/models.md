@@ -53,9 +53,9 @@ instead of N².
    Lövheim ───┘                    └─ NeuroState
 ```
 The core got the job for two reasons: it is the best-evidenced, and it is the most
-**expressive**. It is the only model here with a *potency* axis, and without
-potency you cannot represent the difference between anger and fear at all. A hub
-that lacked it would silently destroy that distinction on every conversion passing
+**expressive**. PAD's dominance is close to its *potency*, but only the core also has
+unpredictability and separate positive and negative channels. Without a potency axis
+you cannot represent the difference between anger and fear. A hub that lacked it would silently destroy that distinction on every conversion passing
 through.
 
 Every pair is reachable, **always**. A test asserts the graph is total.
@@ -181,8 +181,8 @@ print(convert(prototype("rage"), "core", "lovheim"))
 ```text
 fear/terror
 ```
-Never empirically tested, and published in a venue that did not practise external
-peer review. It is here because things downstream speak his three monoamines, and
+Never tested empirically: the abstract itself says that further empirical studies are
+needed. It is here because things downstream speak his three monoamines, and
 letting them interoperate without endorsing the model is precisely what a
 multi-model library is for.
 

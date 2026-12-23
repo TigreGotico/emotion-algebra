@@ -47,9 +47,9 @@ And the audit itself:
 | No discrete-emotion signatures | `ESTABLISHED` | Lindquist (2012) + Siegel (2018): two meta-analyses, two modalities, same null |
 | Fontaine's GRID (4-D) | `SUPPORTED` | Derived from 144 componential features across cultures |
 | Valence bipolarity | `CONTESTED` | Happy and sad **co-activate** (Larsen 2001). Unresolved, both readings shipped |
-| Lövheim's cube | `SPECULATIVE` | **Never tested.** Venue did not practise external peer review |
+| Lövheim's cube | `SPECULATIVE` | **Never tested empirically.** Its abstract asks for empirical studies |
 | Plutchik's antipodal wheel | `METAPHOR` | Smith & Schneider (2009), >2,000 tests: *"no empirical support"* |
-| Cambria's Hourglass | `METAPHOR` | Self-described derivative of the wheel. Built for sentiment engineering |
+| Cambria's Hourglass | `METAPHOR` | Inspired by Plutchik's studies. Built for sentiment engineering |
 
 Ask the library yourself:
 

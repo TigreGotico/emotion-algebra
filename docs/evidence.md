@@ -8,9 +8,9 @@ see: theory.md
 -->
 
 Affective science does not speak with one voice. Some of the models in this
-library are replicated across cultures and meta-analyses. One was published in a
-journal that did not practise external peer review. **A library that presents them
-all in the same typeface is lying by omission.**
+library are replicated across cultures and meta-analyses. One has never been
+tested empirically. **A library that presents them all in the same typeface is lying
+by omission.**
 
 So every construct carries a machine-readable grade and its citation:
 
@@ -103,10 +103,9 @@ evidence supports, not what the construct is good for.
 **`SPECULATIVE`**
 
 - **Lövheim's cube.** **Never empirically tested**, no study has measured monoamine
-  levels against discrete emotion reports in the same subjects. The venue,
-  *Medical Hypotheses*, did not practise external peer review. An Elsevier panel
-  found it was publishing "baseless, speculative, non-testable" material and
-  removed the editor in 2010. For scale, the far narrower serotonin-*depression*
+  levels against discrete emotion reports in the same subjects. The abstract
+  itself says that "further empirical studies are needed to establish its validity".
+  For scale, the far narrower serotonin-*depression*
   hypothesis did not survive umbrella review (Moncrieff et al. 2022), and a
   3-monoamine → 8-discrete-emotion mapping is a much stronger claim on far less
   evidence.
@@ -126,8 +125,8 @@ evidence supports, not what the construct is good for.
   (angle) from intensity (radius). The affect circumplex is an **ellipse**
   (Stanisławski, Cieciuch & Strus 2021), so the decomposition does not hold. This
   is why the library does not use a polar or conical geometry.
-- **Cambria's Hourglass.** Self-described as "a derivative of Plutchik's wheel",
-  constructed to compute a polarity score for sentiment analysis. No
+- **Cambria's Hourglass.** Self-described as "primarily inspired by Plutchik's studies on
+  human emotions", constructed to compute a polarity score for sentiment analysis. No
   factor-analytic derivation from ratings data. And its own polarity formula takes
   the **absolute value** of Attention and Sensitivity, a formal admission that
   those axes are not hedonically bipolar, which contradicts the bipolar geometry
@@ -344,14 +343,15 @@ below 1. Prefer `action_readiness()`, the full distribution, over `dominant_tend
 
 # Open gaps
 
-These gaps stay open until the data exists:
+These gaps are open:
 
 - **Potency and unpredictability are not fitted.** Pending the GRID data.
 - **The text layer is English. Portuguese and Arabic are experimental.** Every
   dataset behind it (DeepMoji, GoEmotions, EmoBank, Warriner) is English. The
   *core*, appraisal → affect → tendency, is language-agnostic. The text layer is
-  not. A language with no evaluated encoder is
-  [refused](text_emoji.md#the-language-boundary) rather than approximated.
+  not. It does not detect the language: it reads a text as English unless you pass
+  `lang`. A `lang` code with no evaluated encoder is
+  [refused](text_emoji.md#the-language-boundary).
 
   Where a probe fitted on English is applied zero-shot, the crux test asks two
   things: do anger and fear separate, and do they separate on **potency**? The
@@ -365,15 +365,15 @@ These gaps stay open until the data exists:
   `scripts/validate/eval_multilingual.py` measures the effect sizes, and
   `evidence.get("text.multilingual_transfer").note` records them. **The
   anger/fear-on-potency claim is NOT established for Arabic.**
-- **No Arabic affective norms exist.** Not "we could not obtain them", there is
-  no human-rated Arabic valence/arousal/dominance lexicon at all. The Arabic
-  entries in the widely-used NRC lexicon family are *machine translations* of
-  English sentiment scores, which record English raters' judgements, not Arabic
-  speakers'. They are not used here. The only openly available Portuguese norms
-  are Brazilian, not European. So per-language prototype coordinates cannot be
-  fitted, and `prototypes.cross_lingual_transfer` is graded `CONTESTED`
-  accordingly: GRID supports the four *dimensions* replicating across cultures,
-  but not the *per-term positions*.
+- **The prototypes are not checked in another language.** No human-rated Arabic norms
+  with valence, arousal and dominance were located. ANLAW (Azar & Sorace, AMLaP 2021)
+  rates 422 Lebanese Arabic words on valence and arousal only. The Arabic entries in
+  the widely-used NRC lexicon family are *machine translations* of English scores, so
+  they are not used here. For European Portuguese, Soares et al. (2012,
+  [DOI 10.3758/s13428-011-0131-7](https://doi.org/10.3758/s13428-011-0131-7)) rate 1,034
+  words on all three, but the prototypes are not yet compared with them. So
+  `prototypes.cross_lingual_transfer` is graded `CONTESTED`: GRID supports the four
+  *dimensions* replicating across cultures, but not the *per-term positions*.
 - **The distance metric is unvalidated.** No Euclidean-vs-angular comparison
   against human similarity judgements exists here. Russell's (1980) similarity
   matrix was not obtainable.

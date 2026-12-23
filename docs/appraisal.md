@@ -118,20 +118,38 @@ None fear
 0.15 grief
 ```
 
-## Threat responds even when coping is zero
+## Threat responds even when coping is neutral
 
-Sensitivity is computed as:
+`appraisal_to_float_emotion` computes Sensitivity, the axis from fear (negative) to
+anger (positive), as:
 
 ```
-sensitivity = obstruction · coping · SENSITIVITY_COPING_GAIN
-            − obstruction · SENSITIVITY_THREAT_FLOOR
+sensitivity = obstruction · (coping_potential − 0.5) · sensitivity_coping_gain
+            − obstruction · sensitivity_threat_floor
 ```
-The second term is the load-bearing one. Without it, a maximally-threatening
-event appraised with *zero coping potential* yields **no fear at all**, the whole
-sensitivity term multiplies through by `coping = 0`. An organism that cannot cope
-with a threat should be more afraid, not less. The threat floor makes obstruction
-register regardless of coping, and coping then decides whether it reads as fear
-(flee) or anger (fight).
+The first term is zero at *neutral* coping: 0.5, or unset. Without the second term, a
+fully obstructed goal then gives no fear and no anger. The threat floor closes that
+gap. It moves each value toward fear, and coping still decides the sign at the ends:
+
+```python
+from emotion_algebra import Appraisal
+from emotion_algebra.appraisal import APPRAISAL_COEFFS, appraisal_to_float_emotion
+
+shipped = APPRAISAL_COEFFS["sensitivity_threat_floor"]
+for floor in (0.0, shipped):
+    APPRAISAL_COEFFS["sensitivity_threat_floor"] = floor
+    print(floor, [
+        appraisal_to_float_emotion(
+            Appraisal(goal_relevance=1.0, goal_congruence=0.0, coping_potential=coping)
+        ).sensitivity
+        for coping in (0.0, 0.5, 1.0)
+    ])
+```
+
+```text
+0.0 [-0.5, 0.0, 0.5]
+0.5 [-0.75, -0.25, 0.25]
+```
 
 ## Appraisal is the core, one layer up
 

@@ -102,7 +102,7 @@ python -m emotion_algebra 😄🎉
 ```
 ## Analyze mode
 
-The `analyze` subcommand reads a line of text and prints the affect core it detects, including potency, the axis most sentiment tools drop. English text goes through the DeepMoji-based encoder. Portuguese and Arabic go through an experimental multilingual probe. A language that has no evaluated encoder is refused rather than approximated.
+The `analyze` subcommand reads a line of text and prints the affect core it detects, including potency, the axis most sentiment tools drop. It does not detect the language. Without `--lang` it reads the text as English, through the DeepMoji-based encoder, so a text in another language gives a wrong result and no error. `--lang pt` and `--lang ar` use an experimental multilingual probe. Another code stops with an error.
 
 ```bash
 python -m emotion_algebra analyze "nobody has replied to me"

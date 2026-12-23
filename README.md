@@ -40,8 +40,9 @@ pip install emotion-algebra
 | --- | --- |
 | `emotion-algebra[viz]` | plots (matplotlib) |
 | `emotion-algebra[neural]` | English text layer (DeepMoji encoder) |
+| `emotion-algebra[multilingual]` | experimental Portuguese and Arabic text layer |
 
-Requires Python 3.10+.
+`pyproject.toml` names the supported Python versions.
 
 ---
 
@@ -250,8 +251,8 @@ This is the feature we're proudest of, and we don't know of another library that
 has it.
 
 Affective science does not speak with one voice. Some of the models in here are
-replicated across cultures and meta-analyses. One was published in a journal that
-did not practice external peer review. A library that presents them all in the
+replicated across cultures and meta-analyses. One has never been
+tested empirically. A library that presents them all in the
 same typeface is lying by omission.
 
 So every construct carries a **grade** and its **citation**, in code:

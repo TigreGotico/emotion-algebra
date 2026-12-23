@@ -31,10 +31,8 @@ Lövheim (2012) maps three monoamines onto the eight Tomkins affects, one per cu
 corner. It's an appealing picture and it turns up constantly in ML papers.
 
 It has **never been empirically tested.** No study has measured monoamine levels
-against discrete emotion reports in the same subjects. It appeared in *Medical
-Hypotheses*, which by explicit editorial policy did not practise external peer
-review, an Elsevier panel found the journal was publishing "baseless,
-speculative, non-testable" material and removed the editor in 2010.
+against discrete emotion reports in the same subjects. The abstract
+itself says that "further empirical studies are needed to establish its validity".
 
 For scale: the far narrower serotonin-*depression* hypothesis, studied enormously
 more, did not survive umbrella review (Moncrieff et al. 2022). A

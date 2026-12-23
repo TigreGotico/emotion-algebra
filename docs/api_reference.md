@@ -99,7 +99,7 @@ Multi-axis emotion spanning two Hourglass dimensions.
 
 ### `COMPOSITE_EMOTIONS_NAMES`
 
-`dict[str, list[str]]`, 16 named two-axis composites from Plutchik (1980).
+`dict[str, list[str]]`, 16 named two-axis composites from Table 4 of Cambria et al. (2012).
 Examples: `"love": ["ecstasy", "admiration"]`, `"aggressiveness": ["rage", "vigilance"]`.
 
 ---
@@ -343,22 +343,22 @@ Converts `{emoji: probability}` distributions (as produced by DeepMoji / torchMo
 
 ## Text functions (`emotion_algebra.neural`, `emotion_algebra.deepmoji`)
 
-### `affect_from_text(text) → AffectState`
+### `affect_from_text(text, lang="en") → AffectState`
 
 Read the affect core out of a line of text, via the DeepMoji probe. The only text
-path that recovers `potency`. `neural.py:affect_from_text`
+path that recovers `potency`. It does not detect the language: `"pt"` and `"ar"` use the
+experimental multilingual probe, and another code raises `UnsupportedLanguageError`.
+`neural.py:affect_from_text`
 
-### `affect_from_texts(texts) → list[AffectState]`
+### `affect_from_texts(texts, lang="en") → list[AffectState]`
 
 Batched. Prefer this for more than one string. `neural.py:affect_from_texts`
 
-### `affect_from_features(features) → list[AffectState]`
+### `affect_from_features(features, texts=None) → list[AffectState]`
 
-Map an `(n, 64)` array of DeepMoji emoji features onto the core. No model, no
-network. `neural.py:affect_from_features`
-
-
-
+Map DeepMoji features onto the core. No model, no network. An `(n, 64)` array of emoji
+probabilities needs `texts` too, for the typographic cues. An `(n, 72)` array already
+has the cues and needs no `texts`. `neural.py:affect_from_features`
 
 
 ### `DeepMojiONNXAdapter`

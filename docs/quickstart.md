@@ -119,6 +119,13 @@ you run. Grief is a certain loss you can't handle, so you stop.
 
 ## 5. Read emotion out of text
 
+```bash
+pip install "emotion-algebra[neural]"
+```
+
+This step needs the `neural` extra. It downloads the DeepMoji model on first use. The text
+is read as English unless you pass `lang`.
+
 ```python
 from emotion_algebra import affect_from_texts, dominant
 

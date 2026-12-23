@@ -28,15 +28,18 @@ uv venv
 uv pip install --python .venv/bin/python --prerelease=allow -e ".[test]"
 .venv/bin/pytest test/
 .venv/bin/pytest test/ --cov=emotion_algebra
-ruff check .
+uvx ruff check .
 ```
+
+No extra installs ruff. The tree has ruff findings, and the CI lint job reports them
+but does not fail. Add none.
 
 The `neural` and `multilingual` extras download models on first use.
 
 ## Rules
 
 - `numpy` is the only core dependency. Other packages go in an extra, imported on use.
-- The text layer refuses a language that it has no evaluated encoder for.
+- The text layer does not detect the language. It reads text as English unless `lang` is set, and it refuses a `lang` code that it has no evaluated encoder for.
 - The affect core has no negation, addition or subtraction.
 - Give each construct a grade in `evidence.py`.
 - Give each number a row in `provenance.py` with `register_constant`. Only a number that is a fact about a format goes on the `STRUCTURAL` list in `test/test_provenance.py` instead.
