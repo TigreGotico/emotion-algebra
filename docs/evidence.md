@@ -1,4 +1,11 @@
 # Evidence
+<!-- agent-hint
+covers: the grade of each construct, the source of each number, and which claims survive a change of the guesses
+source: emotion_algebra/evidence.py, emotion_algebra/provenance.py, scripts/robustness.py
+generated: no
+verify: python3 -c "import re,subprocess,sys,tempfile;p=re.findall(r'\x60{3}python\n(.*?)\x60{3}(?:\n\n\x60{3}text\n(.*?)\x60{3})?',open('docs/evidence.md').read(),re.S);d=tempfile.mkdtemp();r=subprocess.run([sys.executable,'-c','\nprint(chr(30))\n'.join(c for c,o in p)],cwd=d,capture_output=True,text=True);q=r.stdout.split(chr(30)+'\n');sys.exit(r.returncode or not p or len(q)!=len(p) or any(o and x!=o for (c,o),x in zip(p,q)))" && python3 -m pytest -q test/test_provenance.py test/test_robustness.py -k docs
+see: theory.md
+-->
 
 Affective science does not speak with one voice. Some of the models in this
 library are replicated across cultures and meta-analyses. One was published in a
@@ -10,13 +17,19 @@ So every construct carries a machine-readable grade and its citation:
 ```python
 from emotion_algebra import evidence
 
-evidence.grade_of("circumplex")          # Grade.ESTABLISHED
-evidence.grade_of("lovheim.cube")        # Grade.SPECULATIVE
-
-print(evidence.report())                 # the whole table, with citations
-
-evidence.get("lovheim.cube").citable     # False
+print(evidence.grade_of("circumplex"))
+print(evidence.grade_of("lovheim.cube"))
+print(evidence.get("lovheim.cube").citable)
 ```
+
+```text
+established
+speculative
+False
+```
+
+`evidence.report()` returns the whole table, with citations.
+
 ## The grades
 
 | Grade | Meaning |
@@ -128,14 +141,13 @@ marked in the code, and they should not be cited.
 **Appraised coping is not felt dominance** (`PROVISIONAL`). Our `potency` axis
 means *appraised coping potential*, "can I act on this?", the antecedent
 judgement that Smith & Ellsworth and Lerner & Keltner measured. PAD's *dominance*
-means how in-control you feel *while in the grip* of the state. They correlate at
-only **r = 0.46**, and the residuals look systematic: humans rate `rage` as *less*
+means how in-control you feel *while in the grip* of the state. The two are related, but the differences look systematic: humans rate `rage` as *less*
 dominant than `anger` (being enraged is not being in control), while the appraisal
 literature has rage as the *higher*-coping state.
 
-The direction is stable. The magnitude is not established. It rests on 25 emotion
-terms, three of which needed hand-picked substitutes for word-sense confounds
-(Warriner's *ecstasy* is the drug). **Do not cite it.**
+The direction is stable. The magnitude is not established. The comparison needs
+hand-picked substitutes for some terms, because of word-sense confounds (Warriner's
+*ecstasy* is the drug). No result file is in the repository. **Do not cite it.**
 
 ## Arguing with a grade
 
@@ -143,6 +155,8 @@ Every grade carries its citation. If you think one is wrong, the source is right
 there:
 
 ```python
+from emotion_algebra import evidence
+
 print(evidence.get("plutchik.antipodal").cite)
 print(evidence.get("plutchik.antipodal").note)
 ```
@@ -162,9 +176,17 @@ So every constant in the library carries its own provenance:
 ```python
 from emotion_algebra import provenance
 
-provenance.of("homeostasis.NEGATIVITY_BIAS").provenance   # Provenance.CALIBRATED
-print(provenance.report())                                # the full audit
+print(provenance.of("homeostasis.NEGATIVITY_BIAS").provenance)
+print(provenance.counts())
 ```
+
+```text
+calibrated
+{'fitted': 4, 'published': 0, 'calibrated': 33, 'structural': 9, 'assumed': 0}
+```
+
+`provenance.report()` returns the full audit.
+
 | Provenance | Meaning | Count |
 | --- | --- | --- |
 | `FITTED` | Derived from a dataset. The record names the script that did it, except for `neural.PROBE`: its script is not in the repository | **4** |
@@ -322,7 +344,7 @@ below 1. Prefer `action_readiness()`, the full distribution, over `dominant_tend
 
 # Open gaps
 
-Standing, and not currently fixable:
+These gaps stay open until the data exists:
 
 - **Potency and unpredictability are not fitted.** Pending the GRID data.
 - **The text layer is English. Portuguese and Arabic are experimental.** Every
@@ -333,16 +355,16 @@ Standing, and not currently fixable:
 
   Where a probe fitted on English is applied zero-shot, the crux test asks two
   things: do anger and fear separate, and do they separate on **potency**? The
-  results:
+  verdicts are:
 
-  | lang | potency *d* | separating axis | verdict |
-  |---|---|---|---|
-  | en | +0.77 | potency | n/a |
-  | pt | +0.46 | potency | transfers |
-  | ar | +0.28 | **unpredictability** | **partial** |
+  | lang | separating axis | verdict |
+  |---|---|---|
+  | pt | potency | transfers |
+  | ar | **unpredictability** | **partial** |
 
-  **The anger/fear-on-potency claim is NOT established for Arabic.** It is shipped
-  with this table beside it, not without one.
+  `scripts/validate/eval_multilingual.py` measures the effect sizes, and
+  `evidence.get("text.multilingual_transfer").note` records them. **The
+  anger/fear-on-potency claim is NOT established for Arabic.**
 - **No Arabic affective norms exist.** Not "we could not obtain them", there is
   no human-rated Arabic valence/arousal/dominance lexicon at all. The Arabic
   entries in the widely-used NRC lexicon family are *machine translations* of

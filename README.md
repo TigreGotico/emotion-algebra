@@ -1,4 +1,11 @@
 # emotion-algebra
+<!-- agent-hint
+covers: what the library does, install, first examples
+source: emotion_algebra/__init__.py
+generated: no
+verify: python3 -c "import re,subprocess,sys,tempfile;p=re.findall(r'\x60{3}python\n(.*?)\x60{3}(?:\n\n\x60{3}text\n(.*?)\x60{3})?',open('README.md').read(),re.S);d=tempfile.mkdtemp();r=subprocess.run([sys.executable,'-c','\nprint(chr(30))\n'.join(c for c,o in p)],cwd=d,capture_output=True,text=True);q=r.stdout.split(chr(30)+'\n');sys.exit(r.returncode or not p or len(q)!=len(p) or any(o and x!=o for (c,o),x in zip(p,q)))"
+see: docs/index.md
+-->
 
 A Python library for representing, reasoning about, and computing with emotion.
 It builds on the parts of affective science that replicate, and it is honest about
@@ -10,8 +17,11 @@ from emotion_algebra import prototype, dominant
 anger = prototype("anger")   # unpleasant, aroused, and IN CONTROL
 fear  = prototype("fear")    # unpleasant, aroused, and NOT
 
-dominant(anger.blend(fear, 0.5))
-# 'distress'
+print(dominant(anger.blend(fear, 0.5)))
+```
+
+```text
+distress
 ```
 
 Most emotion libraries would tell you that blend is **neutrality**: that anger
@@ -59,8 +69,13 @@ cannot represent that. Two channels can.
 
 ```python
 graduation = AffectState(positivity=0.8, negativity=0.6, arousal=0.7)
-graduation.valence      # +0.2  -- "mildly happy", says a one-axis model
-graduation.ambivalence  #  0.6  -- what the one-axis model destroyed
+print(round(graduation.valence, 2))  # "mildly happy", says a one-axis model
+print(graduation.ambivalence)        # what the one-axis model destroyed
+```
+
+```text
+0.2
+0.6
 ```
 
 **Potency is the axis nobody ships.** Anger and fear are both unpleasant and both
@@ -85,11 +100,15 @@ from emotion_algebra import prototype, label, dominant, entropy
 
 mixed = prototype("rage").blend(prototype("terror"), 0.5)
 
-label(mixed, top_k=3)
-# {'distress': 0.49, 'distraction': 0.29, 'apprehension': 0.22}
+print({name: round(p, 2) for name, p in label(mixed, top_k=3).items()})
+print(round(entropy(mixed), 2))  # bits: it sits between names, and says so
+print(dominant(mixed))           # the convenient answer, which throws the rest away
+```
 
-entropy(mixed)   # 4.25 bits -- it sits BETWEEN names, and says so
-dominant(mixed)  # 'distress'   (the convenient answer; throws away the rest)
+```text
+{'distress': 0.49, 'distraction': 0.29, 'apprehension': 0.22}
+4.25
+distress
 ```
 
 ### Work out what someone will *do*
@@ -101,10 +120,17 @@ approach-motivated.
 ```python
 from emotion_algebra import dominant_tendency
 
-dominant_tendency(prototype("anger"))    # 'antagonism'  -- move against it
-dominant_tendency(prototype("fear"))     # 'avoidance'   -- move away
-dominant_tendency(prototype("sadness"))  # 'withdrawal'  -- give up
-dominant_tendency(prototype("joy"))      # 'affiliation' -- draw close
+print(dominant_tendency(prototype("anger")))    # move against it
+print(dominant_tendency(prototype("fear")))     # move away
+print(dominant_tendency(prototype("sadness")))  # give up
+print(dominant_tendency(prototype("joy")))      # draw close
+```
+
+```text
+antagonism
+avoidance
+withdrawal
+affiliation
 ```
 
 > **Trust the direction. Prefer the distribution.** The signs in the model
@@ -131,8 +157,13 @@ from emotion_algebra.appraisal import appraisal_to_affect
 fight  = Appraisal(goal_relevance=0.9, goal_congruence=0.0, coping_potential=0.9)
 flight = Appraisal(goal_relevance=0.9, goal_congruence=0.0, coping_potential=0.1)
 
-dominant(appraisal_to_affect(fight))    # 'anger'
-dominant(appraisal_to_affect(flight))   # 'fear'
+print(dominant(appraisal_to_affect(fight)))
+print(dominant(appraisal_to_affect(flight)))
+```
+
+```text
+anger
+fear
 ```
 
 Same event. Same unpleasantness. Coping decides whether you fight or flee.
@@ -146,15 +177,22 @@ place. That is why a creature at rest *explores* rather than freezing.
 ```python
 from emotion_algebra import SET_POINT, at_rest, relax, drive, ORIGIN
 
-at_rest(ORIGIN)      # False -- the coordinate origin is NOT rest
-at_rest(SET_POINT)   # True
+print(at_rest(ORIGIN))     # the coordinate origin is NOT rest
+print(at_rest(SET_POINT))
 
 # Recovery is a trajectory, not a switch:
-#   terror -> fear -> apprehension -> acceptance
-relax(prototype("terror"), dt=900, half_life=300)
+terror = prototype("terror")
+print(" -> ".join(dominant(relax(terror, dt=dt, half_life=300)) for dt in (0, 150, 300, 900, 3600)))
 
-drive(prototype("terror"))   # what must change to get home again
-# {'negativity': -0.51, 'potency': +1.05, 'arousal': -0.47, ...}
+# What must change to get home again:
+print({axis: round(v, 2) for axis, v in drive(terror).items()})
+```
+
+```text
+False
+True
+terror -> fear -> apprehension -> pensiveness -> acceptance
+{'positivity': 0.2, 'negativity': -0.51, 'potency': 1.05, 'arousal': -0.47, 'unpredictability': -0.75}
 ```
 
 `drive()` is the restoring force, the thing a needs-driven agent minimizes. **A
@@ -167,8 +205,15 @@ signal of it.
 from emotion_algebra import NeuroState
 
 # Same threat. Only the coping chemistry differs.
-NeuroState(noradrenaline=.95, cortisol=.95, dopamine=.15).to_affect()   # potency -0.77 -> fear
-NeuroState(noradrenaline=.95, cortisol=.95, dopamine=.85, testosterone=.9).to_affect()  # potency +0.40 -> approach
+afraid = NeuroState(noradrenaline=.95, cortisol=.95, dopamine=.15).to_affect()
+able = NeuroState(noradrenaline=.95, cortisol=.95, dopamine=.85, testosterone=.9).to_affect()
+for state in (afraid, able):
+    print(round(state.potency, 2), dominant_tendency(state))
+```
+
+```text
+-0.77 avoidance
+0.4 approach
 ```
 
 Neuromodulators are mapped to **computational roles**: dopamine as
@@ -180,13 +225,17 @@ names. That is what makes it testable.
 ```python
 from emotion_algebra import convert, fidelity, explain_loss
 
-convert(prototype("anger"), "core", "pad")    # (-0.62, 0.62, 0.60)
-convert((-0.6, 0.8, 0.6), "pad", "core")      # -> AffectState
-
-fidelity("hourglass", "pad")                  # Fidelity.HEURISTIC
+print(tuple(round(v, 2) for v in convert(prototype("anger"), "core", "pad")))
+print(convert((-0.6, 0.8, 0.6), "pad", "core"))
+print(fidelity("hourglass", "pad"))
 print(explain_loss("circumplex", "core"))
-# potency and unpredictability. This is why the circumplex cannot tell
-# anger from fear: they differ on potency, and it has no potency axis.
+```
+
+```text
+(-0.62, 0.62, 0.6)
+AffectState(positivity=0, negativity=0.6, potency=0.6, arousal=0.8, unpredictability=0)
+heuristic
+reading from circumplex [lossy]: potency and unpredictability. This is why the circumplex cannot tell anger from fear: they differ on potency, and it has no potency axis. Valence and arousal themselves are carried exactly.
 ```
 
 Every model converts to every other. **Every conversion tells you what it
@@ -210,14 +259,19 @@ So every construct carries a **grade** and its **citation**, in code:
 ```python
 from emotion_algebra import evidence
 
-evidence.grade_of("circumplex")          # Grade.ESTABLISHED
-evidence.grade_of("grid")                # Grade.SUPPORTED
-evidence.grade_of("valence.bipolarity")  # Grade.CONTESTED   <- both readings shipped
-evidence.grade_of("lovheim.cube")        # Grade.SPECULATIVE
-evidence.grade_of("plutchik.antipodal")  # Grade.METAPHOR
-
-print(evidence.report())                 # the whole table, with citations
+for key in ("circumplex", "grid", "valence.bipolarity", "lovheim.cube", "plutchik.antipodal"):
+    print(key, evidence.grade_of(key))
 ```
+
+```text
+circumplex established
+grid supported
+valence.bipolarity contested
+lovheim.cube speculative
+plutchik.antipodal metaphor
+```
+
+`evidence.report()` returns the whole table, with citations.
 
 | Grade | Meaning |
 | --- | --- |
@@ -233,13 +287,12 @@ If you think a grade is wrong, the citation is right there to argue with.
 
 ## Is it still an algebra?
 
-Yes, a better-specified one than it used to be.
+Yes, but it is not a vector space.
 
-The old claim was "vector space with negation": emotions add, scale, and every
-emotion has an opposite. That claim is false. It is what produced
-`(rage + terror)/2 == calm`.
+A vector space with negation says that emotions add, scale, and that every emotion
+has an opposite. That claim is false. It gives `(rage + terror)/2 == calm`.
 
-What is actually true:
+The true structure is:
 
 - **`(S, blend)` is a barycentric algebra**, a convex space. By Stone's theorem
   its models are exactly the convex subsets of vector spaces, so no rigor is
@@ -285,9 +338,15 @@ from emotion_algebra.emotions import get_emotion
 from emotion_algebra.feelings import get_feeling_from_emotions
 
 anger = get_emotion("anger")
-anger + 1                                   # rage
--anger                                      # fear   (Plutchik's "opposite")
-get_feeling_from_emotions("joy", "trust")   # 'love'
+print(anger + 1)
+print(-anger)  # Plutchik's "opposite"
+print(get_feeling_from_emotions("joy", "trust"))
+```
+
+```text
+rage
+fear
+love
 ```
 
 That arithmetic is correct **for Plutchik's model**. Plutchik's model is not
@@ -323,19 +382,18 @@ a map that says what it costs.
 
 ## Validation
 
-The claims above are tested, and the tests are in the repo, including the ones
-that went against us.
+Each script asks one question and states its own limits. Its output has no result
+file in the repository, so this table gives no scores.
 
-| | |
+| Script in `scripts/validate/` | Question |
 | --- | --- |
-| Anger/fear separable in **DeepMoji** (1.2B tweets, no theory of emotion) | **0.773** held out (baseline 0.598; permutation control 0.600) |
-| ...and the axis it uses to do it | **potency, r=+0.306**, 3x valence, arousal or unpredictability |
-| **Lerner & Keltner (2001)** risk-judgement reproduction | anger patterns with *happiness*, not fear; fully mediated by control + certainty |
-| Valence & arousal vs **human norms** (Warriner, 13,915 words) | taken directly from the data |
-| Arousal *from text* | r=**0.35**, emoji carry valence, *punctuation* carries arousal |
+| `v3_deepmoji_probe.py` | Does DeepMoji, which has no theory of emotion, separate anger from fear, and on which axis? |
+| `v5_lerner_keltner.py` | Does the model reproduce the risk judgements of Lerner & Keltner (2001)? It needs no data. |
+| `calibrate_prototypes.py` | Which valence and arousal do the human norms of Warriner et al. (2013) give each prototype? |
+| `fit_multilingual_probe.py`, `eval_multilingual.py` | Does a probe fitted on English transfer to Portuguese and Arabic? |
 
-Scripts in `scripts/validate/`. The honest limits of each are written into the
-script that produces it.
+`scripts/robustness.py` asks which claims survive a change of the guessed numbers. Its
+output is in [the robustness report](docs/evidence.md#reliability).
 
 ---
 

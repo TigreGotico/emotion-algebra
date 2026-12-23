@@ -1,4 +1,11 @@
 # Quickstart
+<!-- agent-hint
+covers: a first use of the library
+source: emotion_algebra/__init__.py
+generated: no
+verify: python3 -c "import re,subprocess,sys,tempfile;p=re.findall(r'\x60{3}python\n(.*?)\x60{3}(?:\n\n\x60{3}text\n(.*?)\x60{3})?',open('docs/quickstart.md').read(),re.S);d=tempfile.mkdtemp();subprocess.run([sys.executable,'-c','import emotion_algebra as e;e.affect_from_text(chr(97))'],cwd=d,capture_output=True);r=subprocess.run([sys.executable,'-c','\nprint(chr(30))\n'.join(c for c,o in p)],cwd=d,capture_output=True,text=True);q=r.stdout.split(chr(30)+'\n');sys.exit(r.returncode or not p or len(q)!=len(p) or any(o and x!=o for (c,o),x in zip(p,q)))"
+see: theory.md
+-->
 
 Five minutes. By the end you'll be able to read an emotion out of text, work out
 what someone will *do* about it, and give an agent a mood that persists.
@@ -16,8 +23,13 @@ from emotion_algebra import prototype
 anger = prototype("anger")
 fear  = prototype("fear")
 
-anger.valence, anger.arousal, anger.potency    # -0.62, 0.62, +0.60
-fear.valence,  fear.arousal,  fear.potency     # -0.52, 0.64, -0.60
+for state in (anger, fear):
+    print(round(state.valence, 2), state.arousal, state.potency)
+```
+
+```text
+-0.62 0.62 0.6
+-0.52 0.64 -0.6
 ```
 Look carefully. Anger and fear have **nearly the same valence** and **nearly the
 same arousal**. They differ almost entirely on `potency`, the sense of being able
@@ -31,8 +43,11 @@ of both, and they need opposite responses.
 ```python
 from emotion_algebra import dominant
 
-dominant(anger.blend(fear, 0.5))
-# 'distress'
+print(dominant(anger.blend(fear, 0.5)))
+```
+
+```text
+distress
 ```
 Unpleasant, activated, with the sense of control cancelled out. (Libraries that
 treat anger and fear as opposites return **neutrality** here, they average to
@@ -52,11 +67,15 @@ from emotion_algebra import label, entropy
 
 mixed = prototype("rage").blend(prototype("terror"), 0.5)
 
-label(mixed, top_k=3)
-# {'distress': 0.49, 'distraction': 0.29, 'apprehension': 0.22}
+print({name: round(p, 2) for name, p in label(mixed, top_k=3).items()})
+print(round(entropy(mixed), 2))  # bits: it sits between names, and says so
+print(dominant(mixed))           # the convenient answer, which throws the rest away
+```
 
-entropy(mixed)   # 4.25 bits -- this state sits BETWEEN names, and says so
-dominant(mixed)  # 'distress'  -- the convenient answer, which throws the rest away
+```text
+{'distress': 0.49, 'distraction': 0.29, 'apprehension': 0.22}
+4.25
+distress
 ```
 High entropy is not a failure to classify. It is the state genuinely being between
 categories, which is a real thing for a state to do.
@@ -68,11 +87,19 @@ Motivational direction tracks **potency**, not pleasantness:
 ```python
 from emotion_algebra import dominant_tendency
 
-dominant_tendency(prototype("anger"))    # 'antagonism'  -- move against it
-dominant_tendency(prototype("fear"))     # 'avoidance'   -- move away
-dominant_tendency(prototype("sadness"))  # 'withdrawal'  -- give up
-dominant_tendency(prototype("disgust"))  # 'rejection'   -- push it away
-dominant_tendency(prototype("joy"))      # 'affiliation' -- draw close
+print(dominant_tendency(prototype("anger")))    # move against it
+print(dominant_tendency(prototype("fear")))     # move away
+print(dominant_tendency(prototype("sadness")))  # give up
+print(dominant_tendency(prototype("disgust")))  # push it away
+print(dominant_tendency(prototype("joy")))      # draw close
+```
+
+```text
+antagonism
+avoidance
+withdrawal
+rejection
+affiliation
 ```
 > **Trust the direction. Prefer the distribution.** The signs in the model
 > make anger approach while being unpleasant, whatever the size of the guessed
@@ -100,13 +127,18 @@ angry, afraid = affect_from_texts([
     "I don't know if I'm doing this right and I'm scared I've broken something.",
 ])
 
-angry.valence,  angry.potency    # -0.43, +0.16  -> 'disgust'
-afraid.valence, afraid.potency   # -0.47, -0.42  -> 'apprehension'
+for state in (angry, afraid):
+    print(round(state.valence, 2), round(state.potency, 2), dominant(state))
+```
+
+```text
+-0.43 0.16 disgust
+-0.47 -0.42 apprehension
 ```
 Near-identical valence. **Opposite potency.** One will escalate. One will quietly
 disappear.
 
-> Held-out scores: valence **r=0.42**, arousal **r=0.35**. **Emoji tell you how
+> **Emoji tell you how
 > someone feels. Punctuation tells you how loudly**, the probe reads emoji *and*
 > typographic cues (`!!!`, CAPS, `sooo`), because emphasis is what carries
 > arousal. See [text & emoji](text_emoji.md).
@@ -123,8 +155,13 @@ from emotion_algebra.appraisal import appraisal_to_affect
 fight  = Appraisal(goal_relevance=0.9, goal_congruence=0.0, coping_potential=0.9)
 flight = Appraisal(goal_relevance=0.9, goal_congruence=0.0, coping_potential=0.1)
 
-dominant(appraisal_to_affect(fight))    # 'anger'
-dominant(appraisal_to_affect(flight))   # 'fear'
+print(dominant(appraisal_to_affect(fight)))
+print(dominant(appraisal_to_affect(flight)))
+```
+
+```text
+anger
+fear
 ```
 Two of the core's axes *are* appraisal checks, `potency` **is** coping potential,
 `unpredictability` **is** novelty, so most of that mapping is an identity, not a
@@ -138,14 +175,22 @@ state anything is ever in.
 ```python
 from emotion_algebra import SET_POINT, ORIGIN, at_rest, relax, drive
 
-at_rest(ORIGIN)      # False  -- the coordinate origin is NOT rest
-at_rest(SET_POINT)   # True   -- rest is mildly positive, calm, mildly in control
+print(at_rest(ORIGIN))     # the coordinate origin is NOT rest
+print(at_rest(SET_POINT))  # rest is mildly positive, calm, mildly in control
 
-# Recovery is a trajectory:  terror -> fear -> apprehension -> acceptance
-calmer = relax(prototype("terror"), dt=900, half_life=300)
+# Recovery is a trajectory:
+terror = prototype("terror")
+print(" -> ".join(dominant(relax(terror, dt=dt, half_life=300)) for dt in (0, 150, 300, 900, 3600)))
 
-drive(prototype("terror"))    # what must change to get home again
-# {'negativity': -0.51, 'potency': +1.05, 'arousal': -0.47, ...}
+# What must change to get home again:
+print({axis: round(v, 2) for axis, v in drive(terror).items()})
+```
+
+```text
+False
+True
+terror -> fear -> apprehension -> pensiveness -> acceptance
+{'positivity': 0.2, 'negativity': -0.51, 'potency': 1.05, 'arousal': -0.47, 'unpredictability': -0.75}
 ```
 `drive()` is the restoring force. **A need deficit *is* a displacement from the
 set point.** That's the whole pattern for a needs-driven agent, see
@@ -156,12 +201,15 @@ set point.** That's the whole pattern for a needs-driven agent, see
 ```python
 from emotion_algebra import convert, explain_loss
 
-convert(prototype("anger"), "core", "pad")   # (-0.62, 0.62, 0.60)
-convert((-0.6, 0.8, 0.6), "pad", "core")     # -> AffectState
-
+print(tuple(round(v, 2) for v in convert(prototype("anger"), "core", "pad")))
+print(convert((-0.6, 0.8, 0.6), "pad", "core"))
 print(explain_loss("circumplex", "core"))
-# potency and unpredictability. This is why the circumplex cannot tell
-# anger from fear: they differ on potency, and it has no potency axis.
+```
+
+```text
+(-0.62, 0.62, 0.6)
+AffectState(positivity=0, negativity=0.6, potency=0.6, arousal=0.8, unpredictability=0)
+reading from circumplex [lossy]: potency and unpredictability. This is why the circumplex cannot tell anger from fear: they differ on potency, and it has no potency axis. Valence and arousal themselves are carried exactly.
 ```
 Every model converts to every other, and every conversion tells you what it
 destroys. See [interop](interop.md).
@@ -171,14 +219,18 @@ destroys. See [interop](interop.md).
 ```python
 from emotion_algebra import evidence
 
-evidence.grade_of("circumplex")          # Grade.ESTABLISHED
-evidence.grade_of("valence.bipolarity")  # Grade.CONTESTED    <- both readings shipped
-evidence.grade_of("lovheim.cube")        # Grade.SPECULATIVE
-evidence.grade_of("plutchik.antipodal")  # Grade.METAPHOR
-
-print(evidence.report())                 # the whole table, with citations
+for key in ("circumplex", "valence.bipolarity", "lovheim.cube", "plutchik.antipodal"):
+    print(key, evidence.grade_of(key))
 ```
-See [evidence](evidence.md).
+
+```text
+circumplex established
+valence.bipolarity contested
+lovheim.cube speculative
+plutchik.antipodal metaphor
+```
+
+`evidence.report()` returns the whole table, with citations. See [evidence](evidence.md).
 
 ---
 

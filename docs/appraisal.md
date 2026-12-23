@@ -79,12 +79,44 @@ Note the continuous map produces *mild* magnitudes here, so these vectors are sm
 distinction, flips exactly as the theory requires. If you want a name, use the
 discrete map. If you want a vector to do arithmetic on, use the continuous one.
 
-## Coefficients are named, not magic
+## Where the coefficients are
 
-Every calibrated number lives in `APPRAISAL_COEFFS`, a named module-level table,
-and each entry carries either a citation or an explicit `# calibrated:` rationale.
-No bare literals are buried in the arithmetic, if you disagree with a weight, you
-can find it, change it, and see exactly which check it moves.
+`APPRAISAL_COEFFS` holds the weights of the Hourglass mapping. The mapping to the
+affect core has its own module constants in `emotion_algebra/appraisal.py`, such as
+`POTENCY_COPING_WEIGHT` and `AROUSAL_STEPS`. A few numbers are literals inside a
+function. One is the 0.5 that stands for a check that you leave unset.
+
+Each of these numbers has a row in `emotion_algebra/provenance.py`. The row gives the
+source, or says that the number is a judgement:
+
+```python
+from emotion_algebra import provenance
+
+for key in ("POTENCY_COPING_WEIGHT", "Appraisal.to_float"):
+    row = provenance.of(f"appraisal.{key}")
+    print(key, row.value, row.provenance)
+```
+
+```text
+POTENCY_COPING_WEIGHT 0.75 calibrated
+Appraisal.to_float (0.5,) calibrated
+```
+
+Set `novelty` when you know it. It goes directly to `unpredictability`, so an unset
+novelty asserts a half-unexpected event, and that can decide the name:
+
+```python
+from emotion_algebra import Appraisal, appraisal_to_affect, dominant
+
+for novelty in (None, 0.15):
+    a = Appraisal(goal_relevance=0.9, goal_congruence=0.0, coping_potential=0.1, novelty=novelty)
+    print(novelty, dominant(appraisal_to_affect(a)))
+```
+
+```text
+None fear
+0.15 grief
+```
 
 ## Threat responds even when coping is zero
 

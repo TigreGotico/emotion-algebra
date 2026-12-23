@@ -208,14 +208,14 @@ The payoff, in one test:
 ```python
 from emotion_algebra import NeuroState
 
-# Same threat, different coping chemistry.
+# Same threat: equal noradrenaline and cortisol. Only dopamine and testosterone differ.
 print(round(NeuroState(noradrenaline=.95, cortisol=.95, dopamine=.15).to_affect().potency, 2))
-print(round(NeuroState(noradrenaline=.90, dopamine=.85, testosterone=.9).to_affect().potency, 2))
+print(round(NeuroState(noradrenaline=.95, cortisol=.95, dopamine=.85, testosterone=.9).to_affect().potency, 2))
 ```
 
 ```text
 -0.77
-0.86
+0.4
 ```
 Lövheim's three monoamines are a **subset** of these, so his cube stays reachable
 as a coordinate drop. Nothing downstream breaks.

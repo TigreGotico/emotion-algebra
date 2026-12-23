@@ -38,7 +38,9 @@ The `neural` and `multilingual` extras download models on first use.
 - `numpy` is the only core dependency. Other packages go in an extra, imported on use.
 - The text layer refuses a language that it has no evaluated encoder for.
 - The affect core has no negation, addition or subtraction.
-- Give each new construct a grade in `evidence.py` and each new number a source in `provenance.py`.
+- Give each construct a grade in `evidence.py`.
+- Give each number a row in `provenance.py` with `register_constant`. Only a number that is a fact about a format goes on the `STRUCTURAL` list in `test/test_provenance.py` instead.
+- After a change to a constant, run `python scripts/robustness.py` and paste its output into `docs/evidence.md`. A test compares the two.
 - Laws in `docs/laws.md` and `docs/core-laws.md` have tests in `test/test_laws.py` and `test/test_core_laws.py`.
 - A conversion view that loses information declares what it loses.
 - Release automation writes `emotion_algebra/version.py`. Do not edit it.

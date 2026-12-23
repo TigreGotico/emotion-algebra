@@ -16,14 +16,14 @@ you can test and one you can't.
 ```python
 from emotion_algebra import NeuroState
 
-# Same threat, different coping chemistry.
+# Same threat: equal noradrenaline and cortisol. Only dopamine and testosterone differ.
 print(round(NeuroState(noradrenaline=.95, cortisol=.95, dopamine=.15).to_affect().potency, 2))
-print(round(NeuroState(noradrenaline=.90, dopamine=.85, testosterone=.9).to_affect().potency, 2))
+print(round(NeuroState(noradrenaline=.95, cortisol=.95, dopamine=.85, testosterone=.9).to_affect().potency, 2))
 ```
 
 ```text
 -0.77
-0.86
+0.4
 ```
 ## Why not Lövheim's cube
 
@@ -91,7 +91,7 @@ from emotion_algebra import NeuroState, dominant
 
 cases = {
   "threat, cannot cope":  NeuroState(noradrenaline=0.95, cortisol=0.95, dopamine=0.15),
-  "threat, CAN cope":     NeuroState(noradrenaline=0.90, dopamine=0.85, testosterone=0.9),
+  "threat, CAN cope":     NeuroState(noradrenaline=0.95, cortisol=0.95, dopamine=0.85, testosterone=0.9),
   "reward":               NeuroState(dopamine=0.90, opioids=0.90),
   "novelty, safe":        NeuroState(noradrenaline=0.80, acetylcholine=0.90),
   "depleted":             NeuroState(dopamine=0.15, opioids=0.10, serotonin=0.20),
@@ -103,11 +103,17 @@ for name, ns in cases.items():
 
 ```text
 threat, cannot cope    potency=-0.77  ->  fear
-threat, CAN cope       potency=+0.86  ->  ecstasy
+threat, CAN cope       potency=+0.40  ->  ecstasy
 reward                 potency=+0.59  ->  joy
 novelty, safe          potency=+0.09  ->  surprise
 depleted               potency=-0.39  ->  sadness
 ```
+
+The two threats have the same noradrenaline and cortisol. Dopamine and testosterone
+turn potency positive. The high dopamine also raises positivity, so the nearest name
+for the second threat is `ecstasy`, just ahead of `anger`. Read the coordinates, not
+only the name.
+
 ## Both directions
 
 ```python
