@@ -504,9 +504,10 @@ register_constant(
          "crosses is not assumed — it is measured on XED and reported per "
          "language in docs/evidence.md, INCLUDING where it fails. It transfers "
          "to Portuguese (potency d=+0.46, the dominant axis) and only PARTIALLY "
-         "to Arabic (potency d=+0.28; unpredictability dominates instead). No "
-         "in-language fitting is possible: no human-rated Arabic VAD lexicon "
-         "exists, and the open Portuguese norms are Brazilian, not European.",
+         "to Arabic (potency d=+0.28; unpredictability dominates instead). It is "
+         "not fitted in-language: no human-rated Arabic VAD lexicon was "
+         "located, and the European Portuguese norms of Soares et al. (2012) "
+         "rate words, not sentences.",
     locator="multilingual.PROBE_PATH",
 )
 

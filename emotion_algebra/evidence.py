@@ -2,8 +2,8 @@
 
 Affective science does not speak with one voice, and the models this library
 implements sit at wildly different levels of empirical support.  Some are
-meta-analytically replicated across cultures; one was published in a journal
-that did not practise external peer review.  A library that presents them all in
+meta-analytically replicated across cultures; one has never been tested
+empirically.  A library that presents them all in
 the same typeface is lying by omission.
 
 So every construct here carries a machine-readable :class:`Grade` and its
@@ -345,10 +345,9 @@ register(
     Grade.SPECULATIVE,
     "Lovheim (2012), Medical Hypotheses 78(2):341-8.",
     "NEVER EMPIRICALLY TESTED. No study has measured monoamine levels against "
-    "discrete emotion reports in the same subjects. The venue did not practise "
-    "external peer review — an Elsevier panel found Medical Hypotheses was "
-    "publishing 'baseless, speculative, non-testable' material and removed the "
-    "editor in 2010. Compare: the far narrower serotonin-depression hypothesis "
+    "discrete emotion reports in the same subjects. The abstract itself says "
+    "that 'further empirical studies are needed to establish its validity'. "
+    "Compare: the far narrower serotonin-depression hypothesis "
     "did not survive umbrella review (Moncrieff et al. 2022). A 3-monoamine to "
     "8-discrete-emotion mapping is a much stronger claim on far less evidence. "
     "Shipped because downstream consumes it, and because the cube is a useful "
@@ -384,8 +383,9 @@ register(
     Grade.METAPHOR,
     "Cambria, Livingstone & Hussain (2012), in Cognitive Behavioural Systems, "
     "Springer LNCS.",
-    "Self-described as 'a derivative of Plutchik's wheel', constructed to "
-    "compute a polarity score for sentiment analysis. No factor-analytic "
+    "Self-described as 'primarily inspired by Plutchik's studies on human "
+    "emotions', constructed to compute a polarity score for sentiment "
+    "analysis. No factor-analytic "
     "derivation from ratings data. Its own polarity formula takes the ABSOLUTE "
     "VALUE of Attention and Sensitivity — an admission that those axes are not "
     "hedonically bipolar, which contradicts the bipolar geometry the model "
@@ -403,9 +403,11 @@ register(
     "behind the text layer is English, so the text layer reads English. The "
     "typographic cues are English orthography besides: Arabic asks questions "
     "with U+061F and has no capital letters at all, so two of the eight cues "
-    "are not weak on Arabic, they are structurally dead. Reading another "
-    "language here does not raise; it returns a confident wrong number. It is "
-    "therefore refused. Nothing else in the library is language-bound.",
+    "are not weak on Arabic, they are structurally dead. The text "
+    "layer does not detect the language: a text in another language, read "
+    "without `lang`, does not raise and returns a confident wrong number. A "
+    "`lang` code with no evaluated encoder is refused. Nothing else in the "
+    "library is language-bound.",
 )
 
 register(
@@ -415,9 +417,10 @@ register(
     "GRID supports the four DIMENSIONS replicating across languages and "
     "cultures. It does not establish that the PER-TERM POSITIONS are stable — "
     "that 'raiva' or 'ghadab' sits exactly where 'anger' sits is an assumption, "
-    "not a finding. It cannot currently be checked either: there is no "
-    "human-rated Arabic valence/arousal/dominance lexicon in existence, and the "
-    "one openly available Portuguese norm set is Brazilian, not European. The "
+    "not a finding. It is not checked here: no human-rated Arabic "
+    "lexicon with valence, arousal and dominance was located, and the prototypes "
+    "are not compared with the European Portuguese norms of Soares et al. (2012), "
+    "Behav. Res. Methods 44:256-269, doi:10.3758/s13428-011-0131-7. The "
     "machine-translated 'Arabic' sentiment lexicons that do exist encode English "
     "raters' judgements, not Arabic speakers', and are not used here.",
 )

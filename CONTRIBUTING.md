@@ -7,7 +7,8 @@ uv venv && uv pip install -e '.[test]'
 uv run pytest
 ```
 
-The `[test]` extra pulls in every optional backend (`lexicon`, `fast`, `viz`)
+The `[test]` extra pulls in every optional backend (`neural`, `viz`,
+`multilingual`)
 plus `pytest` and `hypothesis`. Tests never skip on a missing dependency — if an
 import fails, that is a failure, not a skip.
 

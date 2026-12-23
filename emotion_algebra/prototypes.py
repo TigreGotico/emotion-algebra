@@ -53,15 +53,16 @@ from emotion_algebra.affect import AffectState
 #:
 #: Potency is appraised coping, not felt dominance
 #: -----------------------------------------------
-#: Benchmarking potency against Warriner's dominance gives only **r = +0.46**,
-#: and the residuals look systematic: humans rate ``rage`` as *less* dominant than
+#: Potency and Warriner's dominance are related, but the differences look
+#: systematic: humans rate ``rage`` as *less* dominant than
 #: ``anger`` (losing your temper is losing control), while the appraisal
 #: literature has rage as the *higher*-coping state.
 #:
 #: .. warning::
-#:    **PROVISIONAL.**  That r rests on the 25 prototype names that appear in
-#:    Warriner — a small sample, and one where three entries needed hand-picked
-#:    substitutes for word-sense confounds (Warriner's ``ecstasy`` is the *drug*).
+#:    **PROVISIONAL.**  No result file is in the repository.  The comparison
+#:    rests on the prototype names that appear in Warriner — a small sample, and
+#:    one where some entries need hand-picked substitutes for word-sense
+#:    confounds (Warriner's ``ecstasy`` is the *drug*).
 #:    The direction of the finding is stable; the magnitude is not established.
 #:    Do not cite it.
 #:

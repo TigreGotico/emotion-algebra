@@ -9,12 +9,12 @@ remains the only language with real gold behind it. What is here is a probe fitt
 on English and applied to other languages **zero-shot** — an approach that is
 measured rather than assumed, and that **does not fully work yet**:
 
-======  ===========  =====================================
-lang    potency d    verdict
-======  ===========  =====================================
-pt      **+0.46**    transfers — potency is the separating axis
-ar      +0.28        **partial** — unpredictability dominates
-======  ===========  =====================================
+======  =====================================
+lang    verdict
+======  =====================================
+pt      transfers — potency is the separating axis
+ar      **partial** — unpredictability dominates
+======  =====================================
 
 Read that table before you rely on this. The Arabic reading is usable, but the
 anger/fear-on-potency distinction that the rest of the library is built on is
@@ -30,16 +30,13 @@ to be.
 ``paraphrase-multilingual-MiniLM-L12-v2`` (Reimers & Gurevych 2020, *Making
 Monolingual Sentence Embeddings Multilingual using Knowledge Distillation*,
 EMNLP; Apache-2.0) is trained so that **a sentence and its translation land in
-the same place**. Measured on the pair this library was built around:
+the same place**. The sentences this library was built around are an example:
 
     "This is the third time your app has lost my work."
     "Já é a terceira vez que a vossa aplicação perdeu o meu trabalho."
     "هذه هي المرة الثالثة التي يفقد فيها تطبيقكم عملي."
 
-    en~pt  0.87      en~ar  0.78      pt~ar  0.95      (cosine)
-
-...against **0.15** for the angry-English/frightened-Portuguese mismatch. The
-translations are neighbours; the emotions are not confusable.
+Use :func:`encode` to compare them.
 
 So the probe is fitted on **English gold only** — the same GoEmotions and EmoBank
 data behind the English probe — and applied to Portuguese and Arabic **zero-shot**.
@@ -52,16 +49,17 @@ Why not fit in-language
 Because the data does not exist, and the data that pretends to is worse than
 nothing.
 
-**There is no human-rated Arabic valence/arousal/dominance lexicon.** Not "we
-could not obtain one" — there is not one. The Arabic entries in the widely-used
+**No human-rated Arabic lexicon with valence, arousal and dominance was located.**
+The Arabic entries in the widely-used
 NRC lexicon family are **machine translations** of English sentiment scores: they
 record what English speakers felt about English words, relabelled in Arabic. To
 fit Arabic prototypes on them would be to launder an English judgement into an
 Arabic-looking number, which is the precise failure this library exists to call
 out. They are not used here.
 
-The only openly available Portuguese affective norms are **Brazilian** (ANEW-Br),
-not European.
+For European Portuguese, Soares et al. (2012, *Behavior Research Methods*
+44:256-269, doi:10.3758/s13428-011-0131-7) rate 1,034 words on valence, arousal and
+dominance. The prototypes are not compared with them.
 
 That is why the 26 prototype coordinates stay **canonical and language-neutral**,
 and only their *names* are translated. ``prototypes.cross_lingual_transfer`` is

@@ -293,13 +293,12 @@ emotions, requiring same-axis operands.
 
 ## 4. Named composites and feelings
 
-### 4.1 `CompositeEmotion` names (Plutchik's secondary dyads)
+### 4.1 `CompositeEmotion` names (the Hourglass second-level emotions)
 
-Source: Plutchik (1980), "A general psychoevolutionary theory of emotion."
+Source: Cambria, Livingstone & Hussain (2012), *The Hourglass of Emotions*, Table 4.
 
-Named composites arise from *adjacent* emotions on Plutchik's wheel.  The 16 named
-composites in `COMPOSITE_EMOTIONS_NAMES` are the standard Plutchik secondary and
-tertiary dyads.
+The table combines the sentic levels of two axes.  The 16 named composites in
+`COMPOSITE_EMOTIONS_NAMES` are the 16 cells of that table.
 
 ### 4.2 `Feeling` names (Plutchik's primary dyads + extensions)
 

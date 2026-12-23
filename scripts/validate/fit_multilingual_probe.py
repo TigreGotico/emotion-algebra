@@ -4,12 +4,11 @@ The probe that reads Portuguese and Arabic is fitted on English gold and never
 sees a word of either. That is deliberate, and it is the only honest option
 available:
 
-* **There is no human-rated Arabic valence/arousal/dominance lexicon.** The
+* **No human-rated Arabic valence/arousal/dominance lexicon was located.** The
   Arabic entries in the NRC lexicon family are machine translations of English
   sentiment scores — English raters' judgements in Arabic clothing. Fitting on
   them would launder an English opinion into an Arabic-looking number.
-* The only openly available Portuguese affective norms are **Brazilian**, not
-  European.
+* For European Portuguese, Soares et al. (2012) rate words, not sentences.
 
 What makes it work anyway is the encoder. ``paraphrase-multilingual-MiniLM-L12-v2``
 is *distilled so that a sentence and its translation land in the same place*. If

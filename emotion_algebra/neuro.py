@@ -5,8 +5,8 @@ Why not Lövheim's cube
 Lövheim (2012) maps three monoamines onto the eight Tomkins affects, one per
 cube corner.  The mapping has **never been empirically tested** — no study has
 measured monoamine levels against discrete emotion reports in the same subjects —
-and it appeared in *Medical Hypotheses*, which did not practise external peer
-review.  For scale: the far narrower serotonin-*depression* hypothesis, studied
+and its abstract says that "further empirical studies are needed to establish its
+validity".  For scale: the far narrower serotonin-*depression* hypothesis, studied
 enormously more, did not survive umbrella review (Moncrieff et al. 2022).
 
 But the error is not "neurochemistry".  The error is mapping neuromodulators

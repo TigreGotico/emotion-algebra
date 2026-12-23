@@ -17,19 +17,8 @@ human-labelled comments), and ships with the package.
 
 What it is good at
 ------------------
-Measured on **EmoBank** (Buechel & Hahn 2017), held out — a different corpus, at
-sentence level, never seen during fitting:
-
-=================  ==============
-axis               held-out r
-=================  ==============
-valence            **+0.42**
-arousal            **+0.35**
-=================  ==============
-
-Arousal is the interesting one.  A probe built on the emoji distribution alone
-scores **+0.16**; the eight typographic cues *on their own* score **+0.32**, and
-together they reach +0.35.
+Valence, and arousal with the help of eight typographic cues.  No result file for
+the fit is in the repository, so this docstring gives no scores.
 
 **Emoji tell you how someone feels.  Punctuation tells you how loudly.**  Emoji
 encode hedonic tone; exclamation marks, capitals and stretched vowels encode
@@ -45,10 +34,6 @@ is; it does not change whether it is good or bad.
 
     >>> affect_from_text("this is wonderful!!!")    # doctest: +SKIP
     AffectState(..., arousal=0.95, ...)             # valence unchanged at +0.56
-
-Honest ceiling: EmoBank's arousal ratings have low inter-annotator agreement, so
-+0.35 from 72 linear features is decent, not solved.  A fine-tuned transformer
-would do better and cost far more.
 
 **Potency is the reason to use it.**  It is what separates an angry user (who will
 escalate) from a frightened one (who will quietly leave), and the probe recovers
@@ -70,16 +55,17 @@ English orthography — ``?`` is the question mark, capitals are shouting, and
 with another language**, and, worse, none of it *fails* on contact either: it
 returns a confident, plausible, wrong number.
 
-So this module reads English and refuses everything else. See
-:func:`_require_english` for the argument, and :mod:`emotion_algebra.lang` for
-what each language's typography actually does.
+So this module reads every text as English, and does not detect the language.  A
+*lang* of ``"pt"`` or ``"ar"`` goes to :mod:`emotion_algebra.multilingual`, and any
+other code raises :class:`~emotion_algebra.lang.UnsupportedLanguageError`.  See
+:mod:`emotion_algebra.lang` for what each language's typography actually does.
 
 The refusal is narrow: it is only the ``text -> AffectState`` arrow that is
 language-bound. The core — appraisal, tendency, homeostasis, the neuromodulator
 readout — never sees a word, and works on any :class:`AffectState` from any
 source, in any language.
 
-Requires ``deepmoji-onnx``, which is a core dependency — the model weights (~90 MB)
+Requires ``deepmoji-onnx``, from the ``neural`` extra — the model weights (~90 MB)
 are downloaded on first use and cached.
 """
 from __future__ import annotations
@@ -118,8 +104,7 @@ def typographic_features(text: str) -> List[float]:
 
     Emoji tell you how someone *feels*; punctuation tells you how *loudly*.
     Exclamation marks, capitals and stretched vowels are the written equivalent
-    of raising your voice, and they turn out to predict arousal roughly twice as
-    well as the entire 64-dimensional emoji distribution does.
+    of raising your voice, and the probe uses them for arousal only.
 
     That asymmetry is the whole reason this function exists. Emoji carry valence;
     typography carries activation. A model with only one of them is deaf in one
@@ -232,7 +217,7 @@ def affect_from_texts(
     texts:
         The strings to read.
     lang:
-        The language they are written in. **English only, for now** — see
+        The language they are written in. It is not detected — see
         :func:`affect_from_text`.
 
     Raises
@@ -297,9 +282,9 @@ def affect_from_text(text: str, lang: str = "en") -> AffectState:
     text:
         Any string. Empty or whitespace-only input returns the resting set point.
     lang:
-        The language *text* is written in. **This encoder reads English, and only
-        English.** Anything else is refused rather than guessed — see
-        :func:`_require_english`.
+        The language *text* is written in. It is not detected: without *lang*
+        the text is read as English. ``"pt"`` and ``"ar"`` use the experimental
+        multilingual probe.
 
     Returns
     -------
@@ -308,6 +293,6 @@ def affect_from_text(text: str, lang: str = "en") -> AffectState:
     Raises
     ------
     UnsupportedLanguageError
-        If *lang* is not ``"en"``.
+        If *lang* has no profile.
     """
     return affect_from_texts([text], lang=lang)[0]
