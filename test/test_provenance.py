@@ -74,8 +74,11 @@ class TestRegistry:
         )
 
     def test_the_fitted_ones_name_the_script_that_fitted_them(self):
+        # The script that wrote deepmoji_probe.json is not in the repository.
         for c in provenance.by_provenance(Provenance.FITTED):
-            assert "FITTED" in c.cite or "fitted" in c.cite.lower()
+            if c.key != "neural.PROBE":
+                script = re.search(r"scripts/validate/\w+\.py", c.cite)
+                assert script and (Path(__file__).parents[1] / script[0]).is_file(), c.key
 
     def test_report_renders(self):
         out = provenance.report()

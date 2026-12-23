@@ -24,9 +24,13 @@ guessed constants that no claim reads. The verdicts:
     Fewer than 90% / 50% of the draws keep it. It is an artefact of chosen
     coefficients, and the documentation must not assert it as a finding.
 
-    python scripts/robustness.py [--runs 1000] [--spread 0.5]
+Each share is an estimate and carries its sampling error, two standard errors. A
+claim whose share is closer than that to a limit gets both verdicts, because
+another seed can put it on the other side.
 
-The output is committed to ``docs/evidence.md``.
+    python scripts/robustness.py [--runs 1000] [--spread 0.5] [--seed 0]
+
+The output for the default arguments is committed to ``docs/evidence.md``.
 """
 from __future__ import annotations
 
@@ -175,6 +179,8 @@ BY_CONSTRUCTION: Dict[str, str] = {
         "reads back SET_POINT and REST_TOLERANCE",
     "rest is mildly positive (the positivity offset)":
         "reads back the positivity and negativity of SET_POINT",
+    "bad news lands harder than good (negativity bias)":
+        "reads back NEGATIVITY_BIAS, which was chosen above 1",
     "every state relaxes home":
         "exponential decay reaches its target for any half-life, given enough time",
     "every prototype names itself":
@@ -264,12 +270,22 @@ def survival(runs: int, draw: Callable[[], float]) -> Dict[str, float]:
     return {name: n / runs for name, n in held.items()}
 
 
-def verdict(name: str, share: float, threshold: float = 0.90) -> str:
-    """The verdict on claim *name*, which held in *share* of the runs."""
+def sampling_error(share: float, runs: int) -> float:
+    """Two standard errors of a *share* that was counted over *runs* draws."""
+    return 2.0 * (share * (1.0 - share) / runs) ** 0.5
+
+
+def verdict(name: str, share: float, runs: int, threshold: float = 0.90) -> str:
+    """The verdict on claim *name*, which held in *share* of *runs* draws."""
     if not CLAIMS[name]():
         return "BROKEN (fails even unperturbed!)"
+    if name in BY_CONSTRUCTION:
+        return "by construction"
+    for limit, either in ((threshold, "EARNED or fragile"), (0.5, "fragile or NOT EARNED")):
+        if abs(share - limit) < sampling_error(share, runs):
+            return f"{either} ({limit:.0%} limit is within the sampling error)"
     if share >= threshold:
-        return "by construction" if name in BY_CONSTRUCTION else "EARNED"
+        return "EARNED"
     return "fragile" if share >= 0.5 else "NOT EARNED — an artefact of a chosen number"
 
 
@@ -279,21 +295,23 @@ def main() -> int:
     ap.add_argument("--spread", type=float, default=0.5, help="e.g. 0.5 = +/-50%%")
     ap.add_argument("--threshold", type=float, default=0.90,
                     help="below this, a claim is not earned")
+    ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
 
-    rng = np.random.default_rng(0)
+    rng = np.random.default_rng(args.seed)
     shares = survival(args.runs, lambda: rng.uniform(1.0 - args.spread, 1.0 + args.spread))
-    verdicts = {name: verdict(name, shares[name], args.threshold) for name in CLAIMS}
+    verdicts = {name: verdict(name, shares[name], args.runs, args.threshold) for name in CLAIMS}
 
     guessed = len(provenance.guessed())
-    print(f"ROBUSTNESS  ({args.runs} runs, ±{args.spread:.0%} on the "
+    print(f"ROBUSTNESS  ({args.runs} runs, seed {args.seed}, ±{args.spread:.0%} on the "
           f"{guessed - len(UNREAD)} guessed constants that a claim reads; "
           f"{guessed} of {len(provenance.all_constants())} registered are guessed)\n")
 
     width = max(len(n) for n in CLAIMS)
     order = sorted(CLAIMS, key=lambda n: (verdicts[n] == "by construction", -shares[n]))
     for name in order:
-        print(f"  {name:<{width}}  {shares[name]:6.1%}  {verdicts[name]}")
+        error = 100 * sampling_error(shares[name], args.runs)
+        print(f"  {name:<{width}}  {shares[name]:6.1%} ±{error:.1f}  {verdicts[name]}")
 
     tally = list(verdicts.values())
     print(f"\nOf {len(CLAIMS)} claims, {tally.count('EARNED')} are earned (hold in "

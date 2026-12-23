@@ -43,8 +43,8 @@ from emotion_algebra._compat import StrEnum
 class Provenance(StrEnum):
     """Where a number came from, from strongest to weakest."""
 
-    #: Derived from a dataset. The record names the script that did it, so the
-    #: number can be regenerated and checked.
+    #: Derived from a dataset. The record names the script that did it, except for
+    #: ``neural.PROBE``, whose script is not in the repository.
     FITTED = "fitted"
 
     #: Copied verbatim from a named published table or formula.

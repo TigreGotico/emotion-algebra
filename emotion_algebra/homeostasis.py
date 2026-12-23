@@ -103,8 +103,8 @@ SET_POINT = AffectState(
 #: never established for affective weighting.
 #:
 #: So 1.5 is a number we chose.  It is registered ``CALIBRATED`` in
-#: :mod:`emotion_algebra.provenance`. "Bad news lands harder than good" depends on
-#: it: the claim holds in 82% of the runs of ``scripts/robustness.py``.
+#: :mod:`emotion_algebra.provenance`. "Bad news lands harder than good" is
+#: true by construction: it holds because this number is above 1.
 NEGATIVITY_BIAS: float = 1.5
 
 

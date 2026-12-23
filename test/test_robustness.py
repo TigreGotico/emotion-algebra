@@ -13,9 +13,13 @@ spec = importlib.util.spec_from_file_location("robustness", SCRIPT)
 robustness = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(robustness)
 
-#: These two are by construction because they compare constants that were chosen
-#: to make them true, so a large enough change can still break them.
-READ_BACK = {"rest is NOT the origin", "rest is mildly positive (the positivity offset)"}
+#: These are by construction because they read back constants that were chosen to
+#: make them true, so a large enough change can still break them.
+READ_BACK = {
+    "rest is NOT the origin",
+    "rest is mildly positive (the positivity offset)",
+    "bad news lands harder than good (negativity bias)",
+}
 
 
 class TestClaimsReadThePerturbedConstants:
@@ -72,7 +76,7 @@ class TestNoTautologyIsEarned:
 
     def test_an_earned_claim_can_fail(self, shares):
         near, far = shares
-        earned = [n for n in near if robustness.verdict(n, near[n]) == "EARNED"]
+        earned = [n for n in near if robustness.verdict(n, near[n], 300) == "EARNED"]
         assert earned
         assert [n for n in earned if far[n] == 1.0] == []
 
@@ -82,3 +86,34 @@ class TestNoTautologyIsEarned:
         assert READ_BACK <= set(robustness.BY_CONSTRUCTION)
         structural = set(robustness.BY_CONSTRUCTION) - READ_BACK
         assert [n for n in structural if far[n] < 1.0] == []
+
+
+class TestVerdict:
+    @pytest.mark.parametrize("spread", [0.3, 0.5])
+    def test_a_claim_by_construction_is_never_earned_or_fragile(self, spread):
+        rng = np.random.default_rng(0)
+        shares = robustness.survival(100, lambda: rng.uniform(1 - spread, 1 + spread))
+        assert {robustness.verdict(n, shares[n], 100)
+                for n in READ_BACK | set(robustness.BY_CONSTRUCTION)} == {"by construction"}
+
+    @pytest.mark.parametrize("name, shares, expected", [
+        # Five seeds of 1000 runs each, on both sides of the limit.
+        ("fear -> avoidance", (0.504, 0.519, 0.501, 0.521, 0.482),
+         "fragile or NOT EARNED (50% limit is within the sampling error)"),
+        ("grief -> withdrawal", (0.898, 0.897, 0.886, 0.906, 0.901),
+         "EARNED or fragile (90% limit is within the sampling error)"),
+    ])
+    def test_a_claim_on_a_limit_gets_one_verdict_for_every_seed(self, name, shares, expected):
+        assert {robustness.verdict(name, s, 1000) for s in shares} == {expected}
+
+    @pytest.mark.parametrize("share, expected", [
+        (1.0, "EARNED"), (0.92, "EARNED"), (0.87, "fragile"), (0.54, "fragile"),
+        (0.46, "NOT EARNED — an artefact of a chosen number"),
+    ])
+    def test_a_claim_away_from_a_limit_gets_a_plain_verdict(self, share, expected):
+        assert robustness.verdict("fear -> avoidance", share, 1000) == expected
+
+    def test_more_runs_shrink_the_sampling_error(self):
+        # Two standard errors of a binomial share: 2 * sqrt(0.25 / 2500) = 0.02.
+        assert robustness.sampling_error(0.5, 2500) == pytest.approx(0.02)
+        assert robustness.sampling_error(0.5, 10000) == pytest.approx(0.01)
