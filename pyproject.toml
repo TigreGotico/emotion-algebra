@@ -23,7 +23,7 @@ viz = [
     "matplotlib",
 ]
 # Portuguese and Arabic. Pulls an ONNX sentence encoder and its tokenizer; no
-# torch. Without it, the text layer reads English and refuses the rest.
+# torch. Without it, lang="pt" and lang="ar" raise ImportError.
 multilingual = [
     "onnxruntime",
     "tokenizers",

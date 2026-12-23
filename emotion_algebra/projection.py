@@ -27,9 +27,9 @@ A conversion that loses information is fine.  A conversion that loses informatio
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import Any, Callable, Dict, List, Optional
 
-from emotion_algebra._compat import StrEnum
 from emotion_algebra.affect import AffectState
 
 

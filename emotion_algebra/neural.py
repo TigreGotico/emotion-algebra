@@ -40,15 +40,15 @@ escalate) from a frightened one (who will quietly leave), and the probe recovers
 it where a bag of words cannot:
 
     >>> affect_from_text("This is the third time your app has lost my work.")  # doctest: +SKIP
-    AffectState(..., potency=+0.16, ...)
+    AffectState(..., potency=+0.15, ...)
     >>> affect_from_text("I'm scared I've broken something.")                  # doctest: +SKIP
     AffectState(..., potency=-0.43, ...)
 
 Near-identical valence; opposite potency. That distinction is the whole point of
 the core, and it survives contact with real text.
 
-English only
-------------
+Every text is read as English
+-----------------------------
 DeepMoji was trained on English tweets, and every feature wrapped around it is
 English orthography — ``?`` is the question mark, capitals are shouting, and
 *very / really / totally* are the intensifiers. **None of that survives contact
@@ -274,8 +274,8 @@ def affect_from_texts(
 def affect_from_text(text: str, lang: str = "en") -> AffectState:
     """Map one string to an :class:`~emotion_algebra.affect.AffectState`.
 
-    See the module docstring for what this is good at (valence, potency) and how
-    far the arousal estimate can be trusted.
+    See the module docstring for what this is good at. It gives no scores, because
+    the repository holds no result file for the fit.
 
     Parameters
     ----------

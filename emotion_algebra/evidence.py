@@ -24,9 +24,8 @@ works.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import Dict, Optional
-
-from emotion_algebra._compat import StrEnum
 
 
 class Grade(StrEnum):
@@ -402,7 +401,7 @@ register(
     "Not a claim about emotion — a claim about this library. EVERY dataset "
     "behind the text layer is English, so the text layer reads English. The "
     "typographic cues are English orthography besides: Arabic asks questions "
-    "with U+061F and has no capital letters at all, so two of the eight cues "
+    "with U+061F and has no capital letters at all, so these two of the eight cues "
     "are not weak on Arabic, they are structurally dead. The text "
     "layer does not detect the language: a text in another language, read "
     "without `lang`, does not raise and returns a confident wrong number. A "
@@ -432,11 +431,12 @@ register(
     "Öhman, Pàmies, Kajava & Tiedemann (2020), COLING — XED, the evaluation gold.",
     "The probe is fitted on English and applied to other languages zero-shot. "
     "Whether that crosses is MEASURED, not assumed, and the answer differs by "
-    "language. PORTUGUESE: it transfers — anger and fear separate on potency "
-    "(d=+0.46), the axis the library is built on, with anger on the high-potency "
+    "language. PORTUGUESE: it transfers — anger and fear separate on potency, "
+    "the axis the library is built on, with anger on the high-potency "
     "side. ARABIC: it transfers only PARTIALLY — potency keeps the right sign but "
-    "attenuates (d=+0.28) and UNPREDICTABILITY dominates instead (d=-0.40); "
-    "held-out accuracy is only 3 points above the majority baseline. The core "
+    "attenuates, and UNPREDICTABILITY dominates instead. "
+    "scripts/validate/eval_multilingual.py measures the effect sizes; no result "
+    "file is in the repository. The core "
     "anger/fear claim is therefore NOT established for Arabic. Two caveats cut "
     "both ways: the XED labels for both languages are PROJECTED across subtitle "
     "alignments rather than human-annotated (weak gold), and the Arabic text "

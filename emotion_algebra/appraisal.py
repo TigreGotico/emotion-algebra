@@ -30,9 +30,8 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass, fields
+from enum import StrEnum
 from typing import Optional, Union, Literal, TYPE_CHECKING
-
-from emotion_algebra._compat import StrEnum
 
 
 def _removal_version() -> str:

@@ -1,8 +1,8 @@
 """Text to affect, in more than one language. **Experimental.**
 
-:mod:`emotion_algebra.neural` reads English, and refuses everything else, because
-DeepMoji was trained on English tweets and the typographic cues around it are
-English orthography. This module is the other half of that sentence.
+The encoder in :mod:`emotion_algebra.neural` reads every text as English: DeepMoji was
+trained on English tweets, and the typographic cues around it are English
+orthography. This module reads the text when *lang* is ``"pt"`` or ``"ar"``.
 
 Experimental means what it says. DeepMoji remains the English path, and English
 remains the only language with real gold behind it. What is here is a probe fitted

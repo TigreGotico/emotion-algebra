@@ -9,9 +9,8 @@ and the encoder in :mod:`emotion_algebra.neural`, are the whole of it.
 
 Typography is orthography, not universals
 -----------------------------------------
-Emoji tell you how someone feels; punctuation tells you how *loudly*. That is a
-real finding — the typographic cues predict arousal about twice as well as the
-64-dimensional emoji distribution does — but the cues themselves are written in a
+Emoji tell you how someone feels; punctuation tells you how *loudly*. The probes use
+the typographic cues for arousal only. But the cues themselves are written in a
 particular script, and a cue is only a cue where the script affords it.
 
 Read a sentence of Arabic with English cues and four of the eight channels do not
@@ -86,7 +85,7 @@ _ARABIC_ELONGATION = re.compile(rf"([ء-ي])\1{{2,}}|{KASHIDA}{{2,}}")
 
 
 class UnsupportedLanguageError(ValueError):
-    """The text is in a language this library has not been evaluated on.
+    """The requested language is one this library has not been evaluated on.
 
     Raised rather than guessed, and that is the entire point.
 
@@ -321,9 +320,8 @@ def typographic_features(
     """The eight arousal cues, read with the right language's eyes.
 
     Emoji tell you how someone *feels*; punctuation tells you how *loudly*.
-    These are the "loudly" half, and on English they predict arousal about twice
-    as well as the entire 64-dimensional emoji distribution does — which is why
-    getting them right in a second language matters as much as the encoder does.
+    These are the "loudly" half: the probes use them for arousal only. So they
+    must be right in a second language too.
 
     Returns
     -------
