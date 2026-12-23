@@ -24,8 +24,8 @@ guessed constants that no claim reads. The verdicts:
     Fewer than 90% / 50% of the draws keep it. It is an artefact of chosen
     coefficients, and the documentation must not assert it as a finding.
 
-Each share is an estimate and carries its sampling error, two standard errors. A
-claim whose share is closer than that to a limit gets both verdicts, because
+Each share is an estimate, printed with its Wilson interval at two standard errors.
+A claim with a limit inside its interval gets the verdicts on both sides, because
 another seed can put it on the other side.
 
     python scripts/robustness.py [--runs 1000] [--spread 0.5] [--seed 0]
@@ -270,9 +270,12 @@ def survival(runs: int, draw: Callable[[], float]) -> Dict[str, float]:
     return {name: n / runs for name, n in held.items()}
 
 
-def sampling_error(share: float, runs: int) -> float:
-    """Two standard errors of a *share* that was counted over *runs* draws."""
-    return 2.0 * (share * (1.0 - share) / runs) ** 0.5
+def interval(share: float, runs: int) -> Tuple[float, float]:
+    """The Wilson interval (z = 2) of a *share* counted over *runs* draws."""
+    centre = share + 2.0 / runs
+    half = 2.0 * (share * (1.0 - share) / runs + 1.0 / runs ** 2) ** 0.5
+    scale = 1.0 + 4.0 / runs
+    return (centre - half) / scale, (centre + half) / scale
 
 
 def verdict(name: str, share: float, runs: int, threshold: float = 0.90) -> str:
@@ -281,9 +284,15 @@ def verdict(name: str, share: float, runs: int, threshold: float = 0.90) -> str:
         return "BROKEN (fails even unperturbed!)"
     if name in BY_CONSTRUCTION:
         return "by construction"
-    for limit, either in ((threshold, "EARNED or fragile"), (0.5, "fragile or NOT EARNED")):
-        if abs(share - limit) < sampling_error(share, runs):
-            return f"{either} ({limit:.0%} limit is within the sampling error)"
+    low, high = interval(share, runs)
+    earned, half = low < threshold < high, low < 0.5 < high
+    if earned and half:
+        return ("EARNED, fragile or NOT EARNED "
+                f"({threshold:.0%} and 50% limits are within the sampling error)")
+    if earned:
+        return f"EARNED or fragile ({threshold:.0%} limit is within the sampling error)"
+    if half:
+        return "fragile or NOT EARNED (50% limit is within the sampling error)"
     if share >= threshold:
         return "EARNED"
     return "fragile" if share >= 0.5 else "NOT EARNED — an artefact of a chosen number"
@@ -310,8 +319,9 @@ def main() -> int:
     width = max(len(n) for n in CLAIMS)
     order = sorted(CLAIMS, key=lambda n: (verdicts[n] == "by construction", -shares[n]))
     for name in order:
-        error = 100 * sampling_error(shares[name], args.runs)
-        print(f"  {name:<{width}}  {shares[name]:6.1%} ±{error:.1f}  {verdicts[name]}")
+        low, high = interval(shares[name], args.runs)
+        print(f"  {name:<{width}}  {shares[name]:6.1%} ({low:6.1%} to {high:6.1%})  "
+              f"{verdicts[name]}")
 
     tally = list(verdicts.values())
     print(f"\nOf {len(CLAIMS)} claims, {tally.count('EARNED')} are earned (hold in "

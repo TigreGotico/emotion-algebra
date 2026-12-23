@@ -224,33 +224,34 @@ The script lists the eight guessed constants that no claim reads.
 | `fragile` | 50% to 90% of the draws keep the claim. |
 | `NOT EARNED` | Fewer than 50% of the draws keep the claim. |
 
-A share is an estimate. The number after ± is its sampling error, two standard
-errors in percentage points. A claim whose share is closer than that to the 90% or
-the 50% limit gets both verdicts, because another seed can put it on the other side.
+A share is an estimate. The range after it is its sampling error: the Wilson
+interval at two standard errors. When the 90% or the 50% limit is inside the range,
+the claim gets the verdicts on both sides, because another seed can put it on the
+other side.
 
 ```
-  coping chemistry flips anger and fear under identical threat  100.0% ±0.0  EARNED
-  sadness -> withdrawal                                          95.6% ±1.3  EARNED
-  grief -> withdrawal                                            89.8% ±1.9  EARNED or fragile (90% limit is within the sampling error)
-  at the set point, nothing is demanded (rest)                   87.7% ±2.1  fragile
-  surprise -> attending                                          87.3% ±2.1  fragile
-  shame -> withdrawal                                            73.3% ±2.8  fragile
-  joy -> affiliation                                             64.8% ±3.0  fragile
-  anger -> antagonism                                            57.5% ±3.1  fragile
-  disgust -> rejection                                           56.6% ±3.1  fragile
-  fear -> avoidance                                              50.4% ±3.2  fragile or NOT EARNED (50% limit is within the sampling error)
-  anger and fear separate on potency                            100.0% ±0.0  by construction
-  valence/arousal CANNOT separate anger from fear               100.0% ±0.0  by construction
-  rage + terror -> distress, not neutrality                     100.0% ±0.0  by construction
-  anger approaches while being unpleasant                       100.0% ±0.0  by construction
-  coping alone flips anger and fear                             100.0% ±0.0  by construction
-  L&K: anger judges risk lower than fear                        100.0% ±0.0  by construction
-  L&K: anger patterns with happiness, not fear                  100.0% ±0.0  by construction
-  rest is NOT the origin                                        100.0% ±0.0  by construction
-  rest is mildly positive (the positivity offset)               100.0% ±0.0  by construction
-  every state relaxes home                                      100.0% ±0.0  by construction
-  every prototype names itself                                  100.0% ±0.0  by construction
-  bad news lands harder than good (negativity bias)              81.9% ±2.4  by construction
+  coping chemistry flips anger and fear under identical threat  100.0% ( 99.6% to 100.0%)  EARNED
+  sadness -> withdrawal                                          95.6% ( 94.1% to  96.7%)  EARNED
+  grief -> withdrawal                                            89.8% ( 87.7% to  91.6%)  EARNED or fragile (90% limit is within the sampling error)
+  at the set point, nothing is demanded (rest)                   87.7% ( 85.5% to  89.6%)  fragile
+  surprise -> attending                                          87.3% ( 85.0% to  89.3%)  fragile
+  shame -> withdrawal                                            73.3% ( 70.4% to  76.0%)  fragile
+  joy -> affiliation                                             64.8% ( 61.7% to  67.8%)  fragile
+  anger -> antagonism                                            57.5% ( 54.3% to  60.6%)  fragile
+  disgust -> rejection                                           56.6% ( 53.4% to  59.7%)  fragile
+  fear -> avoidance                                              50.4% ( 47.2% to  53.6%)  fragile or NOT EARNED (50% limit is within the sampling error)
+  anger and fear separate on potency                            100.0% ( 99.6% to 100.0%)  by construction
+  valence/arousal CANNOT separate anger from fear               100.0% ( 99.6% to 100.0%)  by construction
+  rage + terror -> distress, not neutrality                     100.0% ( 99.6% to 100.0%)  by construction
+  anger approaches while being unpleasant                       100.0% ( 99.6% to 100.0%)  by construction
+  coping alone flips anger and fear                             100.0% ( 99.6% to 100.0%)  by construction
+  L&K: anger judges risk lower than fear                        100.0% ( 99.6% to 100.0%)  by construction
+  L&K: anger patterns with happiness, not fear                  100.0% ( 99.6% to 100.0%)  by construction
+  rest is NOT the origin                                        100.0% ( 99.6% to 100.0%)  by construction
+  rest is mildly positive (the positivity offset)               100.0% ( 99.6% to 100.0%)  by construction
+  every state relaxes home                                      100.0% ( 99.6% to 100.0%)  by construction
+  every prototype names itself                                  100.0% ( 99.6% to 100.0%)  by construction
+  bad news lands harder than good (negativity bias)              81.9% ( 79.3% to  84.2%)  by construction
 ```
 
 ## What this means
@@ -281,8 +282,8 @@ threat, and sadness leads to withdrawal.
 
 **Two claims lie on a limit.** `grief → withdrawal` lies on the 90% limit: seeds 0 to
 4 give 88.6% to 90.6%. `fear → avoidance` lies on the 50% limit: the same seeds give
-48.2% to 52.1%. Do not rely on either. `surprise → attending` and
-`disgust → rejection` are near a limit, and some seeds mark them too.
+48.2% to 52.1%. Do not rely on either. A claim near a limit can be marked with
+one seed and not with another. Its range shows how near it is.
 
 **The negativity bias is true by construction.** The claim tests only that
 `NEGATIVITY_BIAS` is above 1, and we chose 1.5. Its 81.9% shows how often a 50% change

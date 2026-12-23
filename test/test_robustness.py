@@ -113,7 +113,19 @@ class TestVerdict:
     def test_a_claim_away_from_a_limit_gets_a_plain_verdict(self, share, expected):
         assert robustness.verdict("fear -> avoidance", share, 1000) == expected
 
-    def test_more_runs_shrink_the_sampling_error(self):
-        # Two standard errors of a binomial share: 2 * sqrt(0.25 / 2500) = 0.02.
-        assert robustness.sampling_error(0.5, 2500) == pytest.approx(0.02)
-        assert robustness.sampling_error(0.5, 10000) == pytest.approx(0.01)
+    def test_a_perfect_share_of_few_runs_is_not_earned(self):
+        assert robustness.verdict("grief -> withdrawal", 1.0, 10) == (
+            "EARNED or fragile (90% limit is within the sampling error)")
+
+    def test_every_limit_inside_the_interval_is_named(self):
+        assert robustness.verdict("grief -> withdrawal", 0.8, 10) == (
+            "EARNED, fragile or NOT EARNED (90% and 50% limits are within the sampling error)")
+
+    @pytest.mark.parametrize("share, runs, low, high", [
+        # Wilson, z = 2, by hand: (share + 2/n -+ 2*sqrt(share*(1-share)/n + 1/n**2)) / (1 + 4/n)
+        (1.0, 10, 1.0 / 1.4, 1.0),
+        (0.0, 10, 0.0, 0.4 / 1.4),
+        (0.5, 12, 0.25, 0.75),
+    ])
+    def test_the_interval_is_the_wilson_interval(self, share, runs, low, high):
+        assert robustness.interval(share, runs) == pytest.approx((low, high))
