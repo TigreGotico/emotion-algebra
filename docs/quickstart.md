@@ -74,11 +74,12 @@ dominant_tendency(prototype("sadness"))  # 'withdrawal'  -- give up
 dominant_tendency(prototype("disgust"))  # 'rejection'   -- push it away
 dominant_tendency(prototype("joy"))      # 'affiliation' -- draw close
 ```
-> **Trust the direction. Prefer the distribution.** "Anger approaches while being
-> unpleasant" is reliable, it survives **100%** of perturbations of every guessed
-> coefficient in the library. But *which* mode wins the argmax is not: `anger →
-> antagonism` holds in only **55%**, `fear → avoidance` in **52%**, because
-> approach and antagonism are neighbouring readings of the same drive. Use
+> **Trust the direction. Prefer the distribution.** The signs in the model
+> make anger approach while being unpleasant, whatever the size of the guessed
+> coefficients. *Which* mode wins the argmax does depend on them. With each
+> coefficient changed by up to 50%, `anger → antagonism` holds in **54%** of the runs
+> and `fear → avoidance` in **51%**. In most of the other runs `rejection` wins for
+> anger and `attending` wins for fear. Use
 > `action_readiness()` (the full distribution) when the answer matters, and treat
 > `dominant_tendency()` as the convenience it is. See
 > [the reliability report](evidence.md#reliability).
@@ -100,7 +101,7 @@ angry, afraid = affect_from_texts([
 ])
 
 angry.valence,  angry.potency    # -0.43, +0.16  -> 'disgust'
-afraid.valence, afraid.potency   # -0.47, -0.43  -> 'apprehension'
+afraid.valence, afraid.potency   # -0.47, -0.42  -> 'apprehension'
 ```
 Near-identical valence. **Opposite potency.** One will escalate. One will quietly
 disappear.
@@ -122,7 +123,7 @@ from emotion_algebra.appraisal import appraisal_to_affect
 fight  = Appraisal(goal_relevance=0.9, goal_congruence=0.0, coping_potential=0.9)
 flight = Appraisal(goal_relevance=0.9, goal_congruence=0.0, coping_potential=0.1)
 
-dominant(appraisal_to_affect(fight))    # 'rage'
+dominant(appraisal_to_affect(fight))    # 'anger'
 dominant(appraisal_to_affect(flight))   # 'fear'
 ```
 Two of the core's axes *are* appraisal checks, `potency` **is** coping potential,

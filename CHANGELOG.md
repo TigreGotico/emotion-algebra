@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.6.1a2](https://github.com/TigreGotico/emotion-algebra/tree/3.6.1a2) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/emotion-algebra/compare/3.6.1a1...3.6.1a2)
+
+**Merged pull requests:**
+
+- ci: start fewer workflow runs for a pull request [\#50](https://github.com/TigreGotico/emotion-algebra/pull/50) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.6.1a1](https://github.com/TigreGotico/emotion-algebra/tree/3.6.1a1) (2026-12-05)
 
 [Full Changelog](https://github.com/TigreGotico/emotion-algebra/compare/3.6.0a1...3.6.1a1)
