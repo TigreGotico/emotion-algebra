@@ -131,7 +131,7 @@ from emotion_algebra.appraisal import appraisal_to_affect
 fight  = Appraisal(goal_relevance=0.9, goal_congruence=0.0, coping_potential=0.9)
 flight = Appraisal(goal_relevance=0.9, goal_congruence=0.0, coping_potential=0.1)
 
-dominant(appraisal_to_affect(fight))    # 'rage'
+dominant(appraisal_to_affect(fight))    # 'anger'
 dominant(appraisal_to_affect(flight))   # 'fear'
 ```
 

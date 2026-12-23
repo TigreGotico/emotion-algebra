@@ -101,7 +101,7 @@ angry, afraid = affect_from_texts([
 ])
 
 angry.valence,  angry.potency    # -0.43, +0.16  -> 'disgust'
-afraid.valence, afraid.potency   # -0.47, -0.43  -> 'apprehension'
+afraid.valence, afraid.potency   # -0.47, -0.42  -> 'apprehension'
 ```
 Near-identical valence. **Opposite potency.** One will escalate. One will quietly
 disappear.
@@ -123,7 +123,7 @@ from emotion_algebra.appraisal import appraisal_to_affect
 fight  = Appraisal(goal_relevance=0.9, goal_congruence=0.0, coping_potential=0.9)
 flight = Appraisal(goal_relevance=0.9, goal_congruence=0.0, coping_potential=0.1)
 
-dominant(appraisal_to_affect(fight))    # 'rage'
+dominant(appraisal_to_affect(fight))    # 'anger'
 dominant(appraisal_to_affect(flight))   # 'fear'
 ```
 Two of the core's axes *are* appraisal checks, `potency` **is** coping potential,
