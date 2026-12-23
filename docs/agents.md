@@ -188,9 +188,12 @@ cheerful = Temperament(set_point=AffectState(positivity=0.35, negativity=0.02), 
 anxious = Temperament(set_point=AffectState(positivity=0.10, negativity=0.15),
                       resilience=900.0, negativity_bias=2.0)
 
-for t in (cheerful, anxious):
-    hit = perturb(t.set_point, {"negativity": 0.2}, temperament=t)
-    print(round(hit.negativity - t.set_point.negativity, 2))
+bad_news = {"negativity": 0.2}
+cheerful_hit = perturb(cheerful.set_point, bad_news, temperament=cheerful)
+anxious_hit = perturb(anxious.set_point, bad_news, temperament=anxious)
+
+print(round(cheerful_hit.negativity - cheerful.set_point.negativity, 2))
+print(round(anxious_hit.negativity - anxious.set_point.negativity, 2))
 ```
 
 ```text
