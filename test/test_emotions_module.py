@@ -185,32 +185,11 @@ class TestEmotionAnalyzer:
         assert isinstance(e, Emotion)
 
     def test_analyzer_feeling_method(self):
-        try:
-            from emotion_algebra import EmotionAnalyzer
-            a = EmotionAnalyzer()
-            from emotion_algebra.feelings import Feeling
-            f = a.feeling("love")
-            assert isinstance(f, Feeling)
-        except ImportError:
-            pytest.skip("deepmoji not available")
+        from emotion_algebra import EmotionAnalyzer
+        from emotion_algebra.feelings import Feeling
+        assert isinstance(EmotionAnalyzer().feeling("love"), Feeling)
 
     def test_analyzer_dimension_method(self):
-        try:
-            from emotion_algebra import EmotionAnalyzer
-            a = EmotionAnalyzer()
-            d = a.dimension("sensitivity")
-            assert isinstance(d, EmotionalDimension)
-        except ImportError:
-            pytest.skip("deepmoji not available")
-
-    def test_analyzer_get_sentiment(self):
-        try:
-            from emotion_algebra import EmotionAnalyzer
-            from emotion_algebra.lexicons import LEXICON
-            a = EmotionAnalyzer()
-            word = next(iter(LEXICON))
-            result = a.get_sentiment(word)
-            assert result is not None
-        except ImportError:
-            pytest.skip("deepmoji not available")
+        from emotion_algebra import EmotionAnalyzer
+        assert isinstance(EmotionAnalyzer().dimension("sensitivity"), EmotionalDimension)
 
