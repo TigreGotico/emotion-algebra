@@ -1,4 +1,11 @@
 # The models
+<!-- agent-hint
+covers: which models the library has and how good each is
+source: emotion_algebra/projection.py, emotion_algebra/evidence.py
+generated: no
+verify: python3 -c "import re,subprocess,sys,tempfile;p=re.findall(r'\x60{3}python\n(.*?)\x60{3}(?:\n\n\x60{3}text\n(.*?)\x60{3})?',open('docs/models.md').read(),re.S);d=tempfile.mkdtemp();sys.exit(not p or any((r:=subprocess.run([sys.executable,'-c',c],cwd=d,capture_output=True,text=True)).returncode or o and r.stdout!=o for c,o in p))"
+see: taxonomy.md
+-->
 
 This library does not implement *an* emotion model. It implements **several**, each faithfully, to its own author's specification, grades them by evidence, and
 maps between them.
@@ -9,10 +16,13 @@ support. This one gives you the models, tells you what each is worth, and lets y
 move between them without pretending the moves are free.
 
 ```python
-from emotion_algebra import conversion_views, convert, fidelity, explain_loss
+from emotion_algebra import conversion_views
 
-conversion_views()
-# ['core', 'circumplex', 'hourglass', 'lovheim', 'neuro', 'pad', 'plutchik']
+print(conversion_views())
+```
+
+```text
+['core', 'circumplex', 'hourglass', 'lovheim', 'neuro', 'pad', 'plutchik']
 ```
 ## The catalogue
 
@@ -43,9 +53,9 @@ instead of N².
    Lövheim ───┘                    └─ NeuroState
 ```
 The core got the job for two reasons: it is the best-evidenced, and it is the most
-**expressive**. It is the only model here with a *potency* axis, and without
-potency you cannot represent the difference between anger and fear at all. A hub
-that lacked it would silently destroy that distinction on every conversion passing
+**expressive**. PAD's dominance is close to its *potency*, but only the core also has
+unpredictability and separate positive and negative channels. Without a potency axis
+you cannot represent the difference between anger and fear. A hub that lacked it would silently destroy that distinction on every conversion passing
 through.
 
 Every pair is reachable, **always**. A test asserts the graph is total.
@@ -53,12 +63,17 @@ Every pair is reachable, **always**. A test asserts the graph is total.
 ## Every conversion declares its cost
 
 ```python
-fidelity("pad", "core")        # Fidelity.LOSSY
-fidelity("hourglass", "pad")   # Fidelity.HEURISTIC   -- the weakest leg wins
+from emotion_algebra import explain_loss, fidelity
 
+print(fidelity("pad", "core"))
+print(fidelity("hourglass", "pad"))  # the weakest leg wins
 print(explain_loss("circumplex", "core"))
-# potency and unpredictability. This is why the circumplex cannot tell
-# anger from fear: they differ on potency, and it has no potency axis.
+```
+
+```text
+lossy
+heuristic
+reading from circumplex [lossy]: potency and unpredictability. This is why the circumplex cannot tell anger from fear: they differ on potency, and it has no potency axis. Valence and arousal themselves are carried exactly.
 ```
 | Fidelity | Meaning |
 | --- | --- |
@@ -73,16 +88,21 @@ A conversion that loses information is fine. One that loses it **silently** is n
 Faithful to the source, arithmetic and all.
 
 ```python
-from emotion_algebra.emotions import get_emotion
+from emotion_algebra import get_emotion
 from emotion_algebra.feelings import get_feeling_from_emotions
-from emotion_algebra import resolve, describe_collision
 
 anger = get_emotion("anger")
-anger + 1                                   # rage        (intensity up)
-anger - 1                                   # annoyance   (intensity down)
--anger                                      # fear        (Plutchik's "opposite")
+print(anger + 1)   # intensity up
+print(anger - 1)   # intensity down
+print(-anger)      # Plutchik's "opposite"
+print(get_feeling_from_emotions("joy", "trust"))  # the named dyad
+```
 
-get_feeling_from_emotions("joy", "trust")   # 'love'      (the named dyad)
+```text
+rage
+annoyance
+fear
+love
 ```
 **Know what you are getting.** `-anger == fear` is *Plutchik's claim*, implemented
 faithfully. It is also the claim Smith & Schneider (2009) tested across more than
@@ -95,7 +115,7 @@ no `__neg__` for exactly this reason.
 
 ### Name collisions
 
-Ten names, `love`, `optimism`, `awe`, `contempt`, `remorse`, and five more, are
+Ten names, `love`, `optimism`, `awe`, `contempt`, `remorse` and five more, are
 claimed by **both** dyad lineages. A `Feeling` is a Plutchik dyad (two *primaries*). A `CompositeEmotion` is an Hourglass compound (the same pairing at maximum
 intensity). So `love` is `joy + trust` as a Feeling but `ecstasy + admiration` as a
 CompositeEmotion, the same dyad, a very different intensity.
@@ -104,12 +124,17 @@ CompositeEmotion, the same dyad, a very different intensity.
 accident of import order:
 
 ```python
-resolve("love")                      # Feeling(joy + trust)              [default]
-resolve("love", prefer="composite")  # CompositeEmotion(ecstasy + admiration)
+from emotion_algebra import describe_collision, resolve
 
-describe_collision("love")
-# {'name': 'love', 'feeling': ['joy', 'trust'],
-#  'composite': ['ecstasy', 'admiration']}
+print(type(resolve("love")).__name__)
+print(type(resolve("love", prefer="composite")).__name__)
+print(describe_collision("love"))
+```
+
+```text
+Feeling
+CompositeEmotion
+{'name': 'love', 'feeling': ['joy', 'trust'], 'composite': ['ecstasy', 'admiration']}
 ```
 Every collision's resolution is locked by a test, so the answer cannot drift.
 
@@ -150,10 +175,14 @@ graded `SPECULATIVE`.
 ```python
 from emotion_algebra import convert, prototype
 
-convert(prototype("rage"), "core", "lovheim")   # -> LovheimPoint
+print(convert(prototype("rage"), "core", "lovheim"))
 ```
-Never empirically tested, and published in a venue that did not practise external
-peer review. It is here because things downstream speak his three monoamines, and
+
+```text
+fear/terror
+```
+Never tested empirically: the abstract itself says that further empirical studies are
+needed. It is here because things downstream speak his three monoamines, and
 letting them interoperate without endorsing the model is precisely what a
 multi-model library is for.
 
@@ -164,14 +193,15 @@ names.
 ## Adding your own
 
 ```python
-from emotion_algebra.projection import register_view, Fidelity
+from emotion_algebra import AffectState
+from emotion_algebra.projection import Fidelity, register_view
 
 register_view(
     "my_model",
-    to_core=lambda x: ...,      # -> AffectState
-    from_core=lambda s: ...,    # -> your type
+    to_core=lambda x: AffectState(arousal=x),
+    from_core=lambda s: s.arousal,
     fidelity=Fidelity.LOSSY,
-    loses="what your model cannot represent",   # required unless EXACT
+    loses="everything except arousal",  # required unless EXACT
 )
 ```
 A lossy view that does not declare its loss raises `ValueError`. That is deliberate,

@@ -1,73 +1,49 @@
-# emotion-algebra — agent guide
+# emotion-algebra
 
-Signed-integer arithmetic library over a 4-axis affective space (Cambria Hourglass) grounded in Plutchik's Wheel. Emotions are first-class objects supporting operator overloading (`+ - * << >>`), with text/emoji scoring, cognitive appraisal, need-deficit mapping, and a continuous `FloatEmotion` space.
+A library that represents and computes emotion. The affect core is `AffectState`, with five coordinates. Other models (Plutchik, Hourglass, PAD, circumplex, Lövheim, neuromodulators) convert through it.
 
-## Setup
+Work goes to `dev`. `master` holds stable releases.
 
-```bash
-pip install -e .                 # core: numpy, deepmoji-onnx
-pip install -e .[lexicon]        # adds pandas for word→emotion CSV lookup
-pip install -e .[fast]           # adds ahocorasick-ner phrase backend
-pip install -e .[test]           # CI install_extras for build-tests
-```
+## Repository map
 
-`deepmoji-onnx` is a core dependency; neural text→emoji→emotion scoring (`DeepMojiONNXAdapter`) is always available. The DeepMoji model downloads from HuggingFace on first use.
+| Path | Content |
+| :--- | :--- |
+| `emotion_algebra/affect.py`, `prototypes.py`, `readout.py` | Core state, named prototypes, labels |
+| `emotion_algebra/homeostasis.py`, `tendency.py` | Set point, relaxation, action readiness |
+| `emotion_algebra/appraisal.py`, `needs.py` | Appraisal and need deficits to emotion |
+| `emotion_algebra/neuro.py`, `lovheim.py`, `pad.py`, `projection.py`, `views.py` | Other models and conversion |
+| `emotion_algebra/plutchik.py`, `composite_emotions.py`, `feelings.py`, `state.py` | Hourglass and Plutchik algebra, state |
+| `emotion_algebra/neural.py`, `deepmoji.py`, `emoji.py`, `multilingual.py`, `lang.py` | Text and emoji input |
+| `emotion_algebra/evidence.py`, `provenance.py` | Grade and source of each construct and number |
+| `emotion_algebra/__main__.py` | The `emotion-algebra` command |
+| `scripts/` | Fit and check scripts for the probes and prototypes |
+| `docs/` | The documentation, see `docs/index.md` |
+| `SPECIFICATION.md` | Specification of the Hourglass and Plutchik types |
+| `test/`, `examples/` | Test suite and runnable scripts |
 
-## Test
-
-```bash
-pytest test/
-```
-
-Coverage (matches CI config in `.coveragerc`, which omits `deepmoji.py`):
-
-```bash
-pytest test/ --cov=emotion_algebra
-```
-
-## Lint
+## Setup and test
 
 ```bash
-ruff check .
+uv venv
+uv pip install --python .venv/bin/python --prerelease=allow -e ".[test]"
+.venv/bin/pytest test/
+.venv/bin/pytest test/ --cov=emotion_algebra
+uvx ruff check .
 ```
 
-CI runs `ruff` via the shared lint workflow (`pre_commit: false`).
+No extra installs ruff. The tree has ruff findings, and the CI lint job reports them
+but does not fail. Add none.
 
-## Layout
+The `neural` and `multilingual` extras download models on first use.
 
-- `emotion_algebra/plutchik.py` — core `Emotion`, `EmotionalDimension`, `Neutrality`; operator algebra; PASA axis definitions.
-- `emotion_algebra/feelings.py` — Plutchik dyads (`Feeling`, `get_feeling`).
-- `emotion_algebra/composite_emotions.py` — multi-axis `CompositeEmotion` (cross-axis `+`/`*`).
-- `emotion_algebra/float_emotion.py` — continuous `FloatEmotion`, `from_embedding`, `blend`.
-- `emotion_algebra/state.py` — `EmotionalState`, `EmotionTimeline` (weighted accumulation + decay).
-- `emotion_algebra/text.py` — `from_text`, `score_text`, `score_mixed`, `from_mixed` (lexicon + emoji).
-- `emotion_algebra/emoji.py` — emoji→emotion map, `DeepMojiAdapter`, `register_emoji`.
-- `emotion_algebra/deepmoji.py` — `DeepMojiONNXAdapter` wrapping the `deepmoji-onnx` package.
-- `emotion_algebra/appraisal.py` — Scherer CPM: `Appraisal`, `appraisal_to_emotion`, continuous v2 → neuro deltas (dopamine/serotonin/adrenaline, Lövheim).
-- `emotion_algebra/needs.py` — Max-Neef / Murray / CIA-drive need-deficit → emotion.
-- `emotion_algebra/distance.py` — `emotion_distance`, `closest_emotion`, `emotion_clusters` (4D geometry).
-- `emotion_algebra/lexicons.py` — word→emotion/sentiment/color/AFINN/Hourglass CSV lookups; ships `word_emotion_lexicon.csv`.
-- `emotion_algebra/__init__.py` — public API + `EmotionAnalyzer` facade.
-- `emotion_algebra/__main__.py` — CLI (`emotion-algebra` console_script / `python -m emotion_algebra`).
-- `scripts/build_lexicon.py` — lexicon CSV build helper.
-- `test/` — pytest suite (one file per module). `examples/` — runnable usage scripts. `docs/` — module docs.
+## Rules
 
-Entry points: one `console_scripts` entry (`emotion-algebra`). This is a plain Python library — no OVOS/OPM plugin or skill entry-point group.
-
-## Conventions
-
-- Branches: `dev` (work) / `master` (stable). NEVER `main`.
-- Never edit `emotion_algebra/version.py`; gh-automations bumps semver from conventional-commit prefixes (`feat:` / `fix:` / `feat!:`).
-- New repos private by default.
-- Commit identity: JarbasAi <jarbasai@mailfence.com>.
-- Reference `OpenVoiceOS/gh-automations` reusable workflows at `@dev`.
-- No Neon / `neon-*` references.
-- No meta-commentary (no history, dates, or design-mistake narration); describe current state only.
-- CI is provided by `OpenVoiceOS/gh-automations`.
-
-## Gotchas
-
-- `TODO.md` and `ROADMAP.md` are local planning files — gitignored, never committed.
-- `valence` is the Pleasantness axis only; `anger.valence == 0` by design (valence ⊥ arousal). Don't treat all negative emotions as negative valence.
-- `deepmoji.py` is excluded from coverage (needs a HuggingFace model download).
-- Cross-axis `Emotion + Emotion` returns a `CompositeEmotion`, not an `Emotion`.
+- `numpy` is the only core dependency. Other packages go in an extra, imported on use.
+- The text layer does not detect the language. It reads text as English unless `lang` is set, and it refuses a `lang` code that it has no evaluated encoder for.
+- The affect core has no negation, addition or subtraction.
+- Give each construct a grade in `evidence.py`.
+- Give each number a row in `provenance.py` with `register_constant`. Only a number that is a fact about a format goes on the `STRUCTURAL` list in `test/test_provenance.py` instead.
+- After a change to a constant, run `python scripts/robustness.py` and paste its output into `docs/evidence.md`. A test compares the two.
+- Laws in `docs/laws.md` and `docs/core-laws.md` have tests in `test/test_laws.py` and `test/test_core_laws.py`.
+- A conversion view that loses information declares what it loses.
+- Release automation writes `emotion_algebra/version.py`. Do not edit it.

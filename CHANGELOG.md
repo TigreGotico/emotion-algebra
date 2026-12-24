@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.6.2a1](https://github.com/TigreGotico/emotion-algebra/tree/3.6.2a1) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/emotion-algebra/compare/3.6.1a2...3.6.2a1)
+
+**Merged pull requests:**
+
+- fix: complete the provenance register and make the robustness run honest [\#48](https://github.com/TigreGotico/emotion-algebra/pull/48) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.6.1a2](https://github.com/TigreGotico/emotion-algebra/tree/3.6.1a2) (2026-12-23)
 
 [Full Changelog](https://github.com/TigreGotico/emotion-algebra/compare/3.6.1a1...3.6.1a2)

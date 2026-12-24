@@ -1,8 +1,15 @@
+# Valence, Arousal, and Type
+<!-- agent-hint
+covers: what valence, arousal, type and polarity mean
+source: emotion_algebra/base.py, emotion_algebra/plutchik.py
+generated: no
+verify: python3 -c "import re,subprocess,sys,tempfile;p=re.findall(r'\x60{3}python\n((?:(?!\x60{3}).)*?)\x60{3}\n\n\x60{3}text\n(.*?)\x60{3}',open('docs/valence_arousal.md').read(),re.S);d=tempfile.mkdtemp();sys.exit(not p or any(subprocess.run([sys.executable,'-c',c],cwd=d,capture_output=True,text=True).stdout!=o for c,o in p))"
+see: text_emoji.md
+-->
+
 > **Plutchik / Hourglass model.** Valence, arousal and polarity as
 > Cambria defines them, including the published polarity formula.
 > One of the [models](models.md) this library implements.
-
-# Valence, Arousal, and Type
 
 ## Valence
 
@@ -42,15 +49,15 @@ Maps to the arousal dimension of Russell's (1980) Circumplex:
 
 ## Type, Russell Circumplex
 
-`emotion.type` classifies the emotion using `valence` and `arousal`:
+`emotion.type` classifies the emotion using `polarity` (see below) and `arousal`:
 
 | Category | Condition | Examples |
 |----------|-----------|---------|
-| `"excited positive"` | valence > 0, arousal > 1 | joy, ecstasy |
-| `"excited negative"` | valence < 0, arousal > 1 | sadness, grief |
-| `"calm positive"` | valence > 0, arousal ≤ 1 | serenity |
-| `"calm negative"` | valence < 0, arousal ≤ 1 | pensiveness |
-| `"activated neutral"` | valence == 0, arousal > 0 | anger, fear, anticipation, trust |
+| `"excited positive"` | polarity > 0, arousal > 1 | joy, ecstasy, trust, anticipation |
+| `"excited negative"` | polarity < 0, arousal > 1 | sadness, grief, anger, fear |
+| `"calm positive"` | polarity > 0, arousal of 1 | serenity |
+| `"calm negative"` | polarity < 0, arousal of 1 | pensiveness |
+| `"activated neutral"` | polarity == 0, arousal > 0 | a mix whose terms cancel |
 | `"neutral"` | arousal == 0 | Neutrality |
 
 The same classification applies to `CompositeEmotion.type` and `Feeling.type`.
@@ -78,8 +85,16 @@ polarity = (Pleasantness + |Attention| − |Sensitivity| + Aptitude) / 3
 evaluated on axes normalized to `[−1, 1]` and clamped to `[−1, 1]`.
 
 ```python
-get_emotion("trust").valence     # 0, trust is not on the Pleasantness axis
-get_emotion("trust").polarity    # +0.33, but it is clearly positive sentiment
+from emotion_algebra import get_emotion
+
+trust = get_emotion("trust")
+print(trust.valence)             # trust is not on the Pleasantness axis
+print(round(trust.polarity, 2))  # positive sentiment
+```
+
+```text
+0
+0.22
 ```
 Keeping the two separate is the point: `valence` answers "how pleasant", while
 `polarity` answers "how positive overall", and for anything off the Pleasantness
