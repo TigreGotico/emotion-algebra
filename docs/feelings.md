@@ -1,7 +1,16 @@
 # Feelings
+<!-- agent-hint
+covers: how to get a named dyad
+source: emotion_algebra/feelings.py
+generated: no
+verify: python3 -c "import re,subprocess,sys,tempfile;p=re.findall(r'\x60{3}python\n((?:(?!\x60{3}).)*?)\x60{3}\n\n\x60{3}text\n(.*?)\x60{3}',open('docs/feelings.md').read(),re.S);d=tempfile.mkdtemp();sys.exit(not p or any(subprocess.run([sys.executable,'-c',c],cwd=d,capture_output=True,text=True).stdout!=o for c,o in p))"
+see: algebra.md
+-->
 
-A `Feeling` is a **named cultural label** for a multi-axis emotional state —
-Plutchik's primary dyads and extensions.
+> **Plutchik model.** The named dyads, as Plutchik defines them. One of
+> the [models](models.md) this library implements.
+
+A `Feeling` is a **named cultural label** for a multi-axis emotional state, Plutchik's primary dyads and extensions.
 
 ## Feeling vs CompositeEmotion
 
@@ -17,7 +26,9 @@ explicitly.
 
 ## Named dyads (selection)
 
-| Expression | Feeling name |
+Each dyad below names a specific pair of adjacent emotions. The list is a selection, not the full set.
+
+| Components | Feeling name |
 |------------|-------------|
 | `joy + trust` | love |
 | `joy + surprise` | delight |
@@ -33,17 +44,18 @@ Full list: `FEELING_NAMES` in `emotion_algebra/feelings.py`.
 ## Creating a Feeling
 
 ```python
-from emotion_algebra.feelings import FEELINGS, Feeling
-from copy import copy
+from emotion_algebra import get_feeling
 
-love = copy(FEELINGS["love"])
-print(love.name)     # "love"
-print(love.valence)  # 2  (joy's Pleasantness +2)
-print(love.arousal)  # 2  (max |flow| across components)
-print(love.type)     # "excited positive"
+love = get_feeling("love")
+print(love.name, love.valence, love.arousal, love.type)
 ```
 
+```text
+love 2 2 excited positive
+```
 ## Feeling properties
+
+Each `Feeling` exposes the same core properties as an `Emotion`, computed from its component emotions.
 
 | Property | Definition |
 |----------|-----------|
@@ -58,8 +70,15 @@ print(love.type)     # "excited positive"
 `OPPOSITE_FEELINGS_NAMES` maps each feeling to its psychological opposite:
 
 ```python
-from emotion_algebra.feelings import FEELINGS, OPPOSITE_FEELINGS_NAMES
+from emotion_algebra.feelings import OPPOSITE_FEELINGS_NAMES
 
-print(OPPOSITE_FEELINGS_NAMES["love"])       # "remorse"
-print(OPPOSITE_FEELINGS_NAMES["optimism"])   # "disapproval"
+print(OPPOSITE_FEELINGS_NAMES["love"])
+print(OPPOSITE_FEELINGS_NAMES["optimism"])
 ```
+
+```text
+remorse
+disapproval
+```
+---
+[← Emotion taxonomy](taxonomy.md) · [Home](index.md) · [Emotion algebra →](algebra.md)

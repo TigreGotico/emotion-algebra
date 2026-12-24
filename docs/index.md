@@ -1,55 +1,100 @@
-# emotion-algebra — documentation index
+# emotion-algebra documentation
+<!-- agent-hint
+covers: the reading order of the docs and one line for each page
+source: docs/
+generated: no
+verify: diff <(ls docs/*.md | grep -v index.md | xargs -n1 basename | sort) <(grep -o '([A-Za-z_-]*\.md)' docs/index.md | tr -d '()' | sort -u) && python3 -c 'import re,sys,subprocess;t=open("docs/index.md").read();c,o=re.findall("(?s)```python\n((?:(?!```).)*?)```\n\n```text\n(.*?)```",t)[0];import inspect,emotion_algebra as m;f=re.findall(r"(?m)^    (\w+), +# ",t);assert f==list(m.CORE_AXES) or f==list(inspect.signature(m.AffectState).parameters),f;sys.exit(subprocess.run([sys.executable,"-c",c],capture_output=True,text=True).stdout!=o)'
+see: quickstart.md
+-->
 
-Python library implementing **emotion algebra** — emotions as first-class mathematical objects, grounded in Cambria's Hourglass of Emotions and Plutchik's Wheel.
+A library for representing, reasoning about, and computing with emotion.
+
+```bash
+uv pip install --prerelease=allow emotion-algebra
+```
 
 ## Pages
 
-| Page | Contents |
-|------|----------|
-| [Taxonomy](taxonomy.md) | All 24 named emotions, 4 axes, intensity levels |
-| [Algebra](algebra.md) | Operators: intensity arithmetic, negation, composition |
-| [Valence, Arousal & Type](valence_arousal.md) | Scientific properties; Russell Circumplex |
-| [Feelings](feelings.md) | Named dyads, Feeling vs CompositeEmotion |
-| [State & Timeline](state.md) | EmotionalState accumulation, decay, EmotionTimeline |
-| [Text & Emoji](text_emoji.md) | Lexicon pipeline, emoji map, DeepMojiAdapter, mixed scoring |
-| [CLI](cli.md) | Command-line interface reference |
-| [API Reference](api_reference.md) | All public classes, properties, functions |
-| [Maintainers Guide](MAINTAINERS_GUIDE.md) | Release, CI/CD, contribution workflow |
+In reading order:
 
-## Model provenance
+| Page | What you get there |
+| --- | --- |
+| [Quickstart](quickstart.md) | A first use of the library |
+| [The model](theory.md) | Why these five coordinates |
+| [Evidence](evidence.md) | Each construct, its grade and its citation |
+| [Building an agent](agents.md) | Set points, drives, temperament |
+| [State and timeline](state.md) | Accumulation over the four Hourglass axes |
+| [Core laws](core-laws.md) | The laws of the affect core |
+| [Appraisal](appraisal.md) | From events to emotions |
+| [Neurochemistry](neurochemistry.md) | Neuromodulators as computational roles |
+| [Lövheim cube](lovheim.md) | The three-monoamine model |
+| [Interop](interop.md) | Conversion between models |
+| [Valence and arousal](valence_arousal.md) | Valence, arousal, type and polarity |
+| [Text and emoji](text_emoji.md) | Emotion from text and emoji |
+| [The models](models.md) | Each model, its grade and its maps |
+| [Emotion taxonomy](taxonomy.md) | The 24 named emotions and the name collisions |
+| [Feelings](feelings.md) | Plutchik's dyads |
+| [Emotion algebra](algebra.md) | The Hourglass operators |
+| [Hourglass laws](laws.md) | The laws of the Hourglass algebra |
+| [CLI reference](cli.md) | The command line |
+| [API reference](api_reference.md) | The public symbols |
 
-| Model | Authors | Role in this library |
-|-------|---------|----------------------|
-| **Hourglass of Emotions** (2012) | Cambria, Livingstone, Hussain | 4-axis PASA integer representation; `emotional_flow` |
-| **Plutchik's Wheel** (1980) | Robert Plutchik | 8 primaries, named dyads, opposite pairs |
-| **Russell's Circumplex** (1980) | James Russell | `type` classification via valence × arousal quadrants |
-| **Scherer CPM** (2001) | Klaus Scherer | Cognitive appraisal → primary emotion mapping |
-| **Felbo et al.** (2017) | DeepMoji team | Emoji label set for `DeepMojiAdapter`; ONNX model via `deepmoji-onnx` |
-| **NRC EmoLex** (2013) | Mohammad & Turney | Plutchik emotion labels in canonical lexicon |
-| **SenticNet 6** (2022) | Cambria et al. | Hourglass float axes in canonical lexicon |
-| **AFINN-111** (2011) | Nielsen | Integer sentiment scores in canonical lexicon |
+## The one idea
 
-## Key design decisions
+If you read nothing else, read this.
 
-- `Emotion.valence` = Pleasantness axis only — `anger.valence == 0` (arousal ⊥ hedonics, Posner 2005)
-- `Emotion.arousal` = `|emotional_flow|` — axis-independent activation intensity
-- Cross-axis `+` returns `CompositeEmotion`; `Feeling` is a separate named construct
-- All global registries (`EMOTIONS`, `FEELINGS`, `EMOJI_EMOTION_MAP`) are `MappingProxyType` — immutable at import time
-- Runtime extensibility via `register_emoji()` / `unregister_emoji()`
+Anger and fear are **both unpleasant** and **both highly aroused**. So a model
+with only valence and arousal, which is almost every model, *cannot tell them
+apart*.
 
-## Key classes
+What separates them is **control**. Anger is what you feel when something is wrong
+and you can act on it. Fear is what you feel when you can't.
 
-| Class | Module | Role |
-|-------|--------|------|
-| `Emotion` | `plutchik.py:Emotion` | Core algebra carrier — single-axis lattice point |
-| `Neutrality` | `plutchik.py:Neutrality` | Identity element (`e + Neutrality() == e`) |
-| `EmotionalDimension` | `plutchik.py:EmotionalDimension` | One Hourglass axis |
-| `CompositeEmotion` | `composite_emotions.py:CompositeEmotion` | Multi-axis blend (cross-axis `+` result) |
-| `Feeling` | `feelings.py:Feeling` | Named cultural dyad (Plutchik) |
-| `FloatEmotion` | `float_emotion.py:FloatEmotion` | Continuous-valued point in Hourglass space |
-| `EmotionalState` | `state.py:EmotionalState` | Mutable 4-axis float accumulator with decay |
-| `EmotionTimeline` | `state.py:EmotionTimeline` | Sequence of EmotionalState snapshots |
-| `Appraisal` | `appraisal.py:Appraisal` | Scherer CPM appraisal dimensions |
-| `DeepMojiAdapter` | `emoji.py:DeepMojiAdapter` | Bridge from emoji probability distributions |
-| `DeepMojiONNXAdapter` | `deepmoji.py:DeepMojiONNXAdapter` | Neural text→emoji→emotion (canonical engine) |
-| `EmotionAnalyzer` | `__init__.py:EmotionAnalyzer` | High-level facade over all sub-modules |
+That axis, `potency`, is why this library exists:
+
+```python
+from emotion_algebra import dominant, prototype
+
+anger = prototype("anger")  # unpleasant, aroused, potency +0.60
+fear = prototype("fear")    # unpleasant, aroused, potency -0.60
+print(dominant(anger.blend(fear, 0.5)))
+```
+
+```text
+distress
+```
+A model built on Plutchik's wheel places anger and fear at *opposite ends of one
+axis*, so that blend comes out as the **zero vector**, perfect neutrality. Blend
+the two most intense negative states a person can have, and get *calm*.
+
+Everything else in these docs follows from taking that seriously.
+
+---
+
+## The five coordinates
+
+```python
+AffectState(
+    positivity,        # [0, 1]   how good it feels
+    negativity,        # [0, 1]   how bad it feels     (yes, both at once)
+    potency,           # [-1, 1]  how in-control you feel
+    arousal,           # [0, 1]   how activated you are
+    unpredictability,  # [0, 1]   how unexpected it is
+)
+```
+Derived for free:
+
+- **`valence`** = `positivity − negativity`, the familiar single number, when you
+  want it.
+- **`ambivalence`** = `min(positivity, negativity)`, what that single number
+  destroys. Graduation day is genuinely happy *and* sad, and a signed axis cannot
+  say so.
+
+## What the library will not do
+
+- **No negation.** Sadness is not "minus joy", it has its own pull (withdraw,
+  seek help), and that is not "negative approach".
+- **No addition.** Emotions do not sum. They **mix**. A convex mixture stays inside
+  the space. Addition leaves it.
+- **No pretending.** Every conversion between models declares what it destroys,
+  and every construct declares how well-evidenced it is.

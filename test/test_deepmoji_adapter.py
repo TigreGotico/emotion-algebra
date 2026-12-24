@@ -42,7 +42,7 @@ class TestDeepMojiONNXAdapterConstruction:
         assert a is not None
 
     def test_deepmoji_onnx_is_importable(self):
-        """deepmoji-onnx is a canonical dependency — must always be importable."""
+        """The fixture injects a fake deepmoji_onnx, so the adapter tests run offline."""
         import deepmoji_onnx  # noqa: F401 — should not raise
 
 
