@@ -49,9 +49,9 @@ Plutchik, R. (1980). *Emotion: A Psychoevolutionary Synthesis*.
 
 from __future__ import annotations
 
+from enum import StrEnum
 from typing import Optional, TYPE_CHECKING
 
-from emotion_algebra._compat import StrEnum
 
 if TYPE_CHECKING:
     from emotion_algebra.base import EmotionBase

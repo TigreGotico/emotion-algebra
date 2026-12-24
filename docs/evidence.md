@@ -362,9 +362,9 @@ These gaps are open:
   | pt | potency | transfers |
   | ar | **unpredictability** | **partial** |
 
-  `scripts/validate/eval_multilingual.py` measures the effect sizes, and
-  `evidence.get("text.multilingual_transfer").note` records them. **The
-  anger/fear-on-potency claim is NOT established for Arabic.**
+  `scripts/validate/eval_multilingual.py` measures the effect sizes. No result file
+  is in the repository. **The anger/fear-on-potency claim is NOT established for
+  Arabic.**
 - **The prototypes are not checked in another language.** No human-rated Arabic norms
   with valence, arousal and dominance were located. ANLAW (Azar & Sorace, AMLaP 2021)
   rates 422 Lebanese Arabic words on valence and arousal only. The Arabic entries in

@@ -319,9 +319,10 @@ class TestNeuro:
 
     def test_coping_flips_anger_and_fear_under_identical_threat(self):
         # The whole model in one test. Same threat; only the coping chemistry
-        # differs. Dopamine/testosterone (agency) vs cortisol (helplessness).
+        # differs. Dopamine/testosterone (agency); noradrenaline and cortisol are equal.
         cannot_cope = NeuroState(noradrenaline=0.95, cortisol=0.95, dopamine=0.15)
-        can_cope = NeuroState(noradrenaline=0.9, dopamine=0.85, testosterone=0.9)
+        can_cope = NeuroState(
+            noradrenaline=0.95, cortisol=0.95, dopamine=0.85, testosterone=0.9)
 
         assert cannot_cope.to_affect().potency < 0
         assert can_cope.to_affect().potency > 0

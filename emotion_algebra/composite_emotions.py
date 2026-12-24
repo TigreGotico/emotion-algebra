@@ -5,8 +5,8 @@ from *different* Hourglass dimensions (``rage * vigilance → aggressiveness``).
 
 Model provenance
 ----------------
-``COMPOSITE_EMOTIONS_NAMES`` lists the named 2-axis combinations from Plutchik's
-Wheel.  The numeric algebra (``emotional_flow``, ``emotion_vector``, operators) uses
+``COMPOSITE_EMOTIONS_NAMES`` lists the named 2-axis combinations of Cambria et al.
+(2012), Table 4.  The numeric algebra (``emotional_flow``, ``emotion_vector``, operators) uses
 the Hourglass integer scale from Cambria et al. (2012).
 
 The ``type`` property in this module is a **heuristic approximation** — it

@@ -6,7 +6,7 @@ model converts to any other — see :mod:`emotion_algebra.projection`.
 The headline: **PAD is now an exact coordinate projection.**  Pleasure is valence,
 Arousal is arousal, Dominance is potency.  The old implementation had to
 *reconstruct* dominance by fitted regression over three hand-tuned weights,
-because the Hourglass axes had thrown the dimension away — and roughly 40% of the
+because the Hourglass axes had thrown the dimension away — and most of the
 PAD cube was unreachable as a result.  Give the core a potency axis, as the
 evidence says you must, and the whole apparatus evaporates.
 """
@@ -210,8 +210,7 @@ register_view(
         "testosterone), so coping-related chemistry collapses into the three "
         "monoamines. More importantly the cube is graded SPECULATIVE: it maps "
         "monoamines onto discrete emotion NAMES, a claim that has never been "
-        "empirically tested, in a venue that did not practise external peer "
-        "review. Convert to it if downstream needs it; do not cite it."
+        "empirically tested. Convert to it if downstream needs it; do not cite it."
     ),
 )
 

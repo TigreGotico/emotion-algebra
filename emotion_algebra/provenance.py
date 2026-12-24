@@ -36,9 +36,8 @@ holds for the coefficients someone happened to pick is not a claim.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import Any, Dict, List
-
-from emotion_algebra._compat import StrEnum
 
 
 class Provenance(StrEnum):
@@ -259,8 +258,8 @@ register_constant(
          "paywalled and could not be obtained, so the values are not fitted.",
     note="The literature fixes the ORDERING (anger above fear) and that ordering "
          "holds in human data too. The MAGNITUDES are ours. Note potency means "
-         "appraised COPING, which is not PAD's felt dominance — they correlate "
-         "at only r=0.46. See evidence key 'pad.dominance'.",
+         "appraised COPING, which is not PAD's felt dominance. See "
+         "evidence key 'pad.dominance'.",
     locator="prototypes.PROTOTYPES",
 )
 
@@ -459,7 +458,7 @@ register_constant(
     Provenance.FITTED,
     cite="FITTED on GoEmotions (Demszky et al. 2020) for four axes, and on "
          "EmoBank's (Buechel & Hahn 2017) human arousal ratings for arousal. "
-         "Held-out scores are reported in emotion_algebra/neural.py.",
+         "The repository holds no result file and no script for the fit.",
     note="The only genuinely fitted machinery in the library besides the "
          "prototype valence/arousal.",
     locator="neural.PROBE_PATH",
@@ -498,15 +497,17 @@ register_constant(
     cite="FITTED on ENGLISH ONLY, by scripts/validate/fit_multilingual_probe.py: "
          "valence/potency/unpredictability on GoEmotions (Demszky et al. 2020) "
          "label prototypes, arousal on EmoBank (Buechel & Hahn 2017) human "
-         "ratings. Held out on EmoBank: valence r=+0.56, arousal r=+0.50.",
+         "ratings. Held out on EmoBank: valence r=0.565, arousal "
+         "r=0.502, recorded in multilingual_probe.json.",
     note="Fitted on English and applied to Portuguese and Arabic ZERO-SHOT, "
          "relying on the encoder's cross-lingual alignment. That the mapping "
          "crosses is not assumed — it is measured on XED and reported per "
          "language in docs/evidence.md, INCLUDING where it fails. It transfers "
-         "to Portuguese (potency d=+0.46, the dominant axis) and only PARTIALLY "
-         "to Arabic (potency d=+0.28; unpredictability dominates instead). No "
-         "in-language fitting is possible: no human-rated Arabic VAD lexicon "
-         "exists, and the open Portuguese norms are Brazilian, not European.",
+         "to Portuguese (potency is the dominant axis) and only PARTIALLY to "
+         "Arabic (unpredictability dominates instead). It is "
+         "not fitted in-language: no human-rated Arabic VAD lexicon was "
+         "located, and the European Portuguese norms of Soares et al. (2012) "
+         "rate words, not sentences.",
     locator="multilingual.PROBE_PATH",
 )
 

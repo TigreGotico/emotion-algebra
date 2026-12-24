@@ -45,9 +45,9 @@ about people would be asserting a coefficient we chose.
 """
 from __future__ import annotations
 
+from enum import StrEnum
 from typing import Dict
 
-from emotion_algebra._compat import StrEnum
 from emotion_algebra.affect import AffectState
 
 

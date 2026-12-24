@@ -10,9 +10,9 @@ valence, potency, arousal and unpredictability. Two separate questions follow:
 2. Is Portuguese `raiva` *at the same point* as English `anger`?
 
 The second question is the interesting one, and **this library does not know the
-answer**. It cannot: there is no human-rated Arabic valence/arousal/dominance
-lexicon in existence, and the only openly available Portuguese affective norms
-are Brazilian rather than European. The machine-translated "Arabic" lexicons that
+answer**. No human-rated Arabic lexicon with valence, arousal and dominance was
+located, and the prototypes are not compared with the European Portuguese norms of
+Soares et al. (2012, doi:10.3758/s13428-011-0131-7). The machine-translated "Arabic" lexicons that
 do exist record English raters' judgements relabelled in Arabic, and using them
 would launder an English opinion into an Arabic-looking number.
 

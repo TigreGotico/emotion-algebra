@@ -197,10 +197,10 @@ def _repl() -> None:
 def _cmd_analyze(text: str, as_json: bool, lang: str = "en") -> None:
     """``analyze`` — read the affect core out of a line of text.
 
-    *lang* selects the encoder AND the language the labels come back in. Only
-    English is read by DeepMoji; Portuguese and Arabic go through the
-    experimental multilingual probe, and an unevaluated language is refused
-    rather than approximated.
+    *lang* selects the encoder AND the language the labels come back in. The
+    language of *text* is not detected: without *lang* DeepMoji reads it as
+    English. ``pt`` and ``ar`` go through the experimental multilingual probe,
+    and any other code is refused.
     """
     from emotion_algebra import affect_from_text, dominant, dominant_tendency, label
 

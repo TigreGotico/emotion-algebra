@@ -141,9 +141,11 @@ class EmotionAnalyzer(object):
         ``potency`` — the axis separating a user who will escalate from one who
         will quietly leave.
 
-        English only; anything else raises
-        :class:`~emotion_algebra.lang.UnsupportedLanguageError` rather than
-        returning a number it cannot stand behind.
+        The language of *text* is not detected: the text is read as English
+        unless *lang* is set, so a text in another language gives a wrong number
+        and no error. ``"pt"`` and ``"ar"`` use the experimental multilingual
+        probe. Any other code raises
+        :class:`~emotion_algebra.lang.UnsupportedLanguageError`.
         """
         return affect_from_text(text, lang=lang)
 

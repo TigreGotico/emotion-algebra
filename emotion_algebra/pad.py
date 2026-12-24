@@ -18,7 +18,7 @@ identical valence and arousal, which is the *coping* distinction (Scherer 2001)
 that Sensitivity encodes.  So dominance is *derived*.
 
 The round trip ``PAD → Hourglass → PAD`` is nonetheless **exact on pleasure and
-dominance** wherever the target is reachable — see :func:`from_pad`, which
+dominance** when the solution stays inside the Hourglass bounds — see :func:`from_pad`, which
 inverts :func:`to_pad` in closed form.  Arousal is the one component that cannot
 be recovered exactly, because :func:`to_pad` reads it as a *max* over the axes.
 
@@ -149,9 +149,9 @@ def from_pad(pleasure: float, arousal: float, dominance: float) -> "FloatEmotion
 
     **Not every PAD triple is reachable.**  The Hourglass axes are bounded, so
     combinations like "maximally pleasant, no arousal" have no pre-image; those
-    saturate at the cube face and round-trip only approximately.  Roughly 40% of
-    the raw PAD cube is unreachable this way — a property of the two spaces, not
-    a defect of the map.
+    saturate at the cube face and round-trip only approximately.  For about 60% of
+    uniform random PAD triples the solution is outside the bounds, and the round
+    trip does not return pleasure and dominance.
 
     Outputs are on the Hourglass scale ``[-3, 3]``, matching the integer lattice.
 

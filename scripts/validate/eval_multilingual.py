@@ -39,11 +39,11 @@ The gold, and what is wrong with it
 Plutchik labels. For English and Finnish these were annotated by humans. For every
 other language, including both of ours, they are **projected** across sentence
 alignments — so the Portuguese and Arabic labels are machine-derived, not human
-judgements, and the Portuguese is **Brazilian**.
+judgements. XED has two Portuguese files: ``pt`` (used here) and ``br``.
 
 This is weak gold and it is reported as weak gold. It is also the best that
-exists: there is no human-rated Arabic affect corpus with an open licence, and no
-Arabic VAD lexicon at all. A weak test that can fail is worth more than a strong
+exists: no human-rated Arabic affect corpus with an open licence was located, and no
+Arabic VAD lexicon was located. A weak test that can fail is worth more than a strong
 claim that was never tested.
 
 Run:

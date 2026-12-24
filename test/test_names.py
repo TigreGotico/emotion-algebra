@@ -5,8 +5,8 @@ these tests exist to pin it down, because the tempting bug is a subtle one: it
 would be very easy to let a translated label quietly imply a translated *finding*.
 
 `raiva` returns the same point as `anger` because this library **assumes** the
-point is the same, not because it has checked. It cannot check: there is no
-human-rated Arabic affective lexicon in existence. The assumption is graded
+point is the same, not because it has checked. No
+human-rated Arabic lexicon with valence, arousal and dominance was located. The assumption is graded
 `CONTESTED` in `evidence.py`, and these tests make sure the code says exactly what
 the grade says and nothing more.
 """
