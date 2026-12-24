@@ -1,4 +1,4 @@
-"""Total conversion — every model reaches every other, and declares what it loses.
+r"""Total conversion — every model reaches every other, and declares what it loses.
 
 The theories this library implements are not mutually consistent, and pretending
 otherwise is how you get a model that says the average of rage and terror is
