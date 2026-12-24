@@ -1,5 +1,4 @@
 """Tests for emotion_algebra.emotions and the EmotionAnalyzer facade."""
-import pytest
 
 from emotion_algebra.emotions import (
     EMOTIONS, EMOTION_NAMES, POSITIVE_EMOTIONS, NEGATIVE_EMOTIONS,
