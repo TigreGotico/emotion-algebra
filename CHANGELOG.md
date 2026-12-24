@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.6.3a1](https://github.com/TigreGotico/emotion-algebra/tree/3.6.3a1) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/emotion-algebra/compare/3.6.2a1...3.6.3a1)
+
+**Merged pull requests:**
+
+- fix: correct false claims in the evidence register and docstrings [\#53](https://github.com/TigreGotico/emotion-algebra/pull/53) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- docs: README, docs index, navigation and agent hints [\#49](https://github.com/TigreGotico/emotion-algebra/pull/49) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.6.2a1](https://github.com/TigreGotico/emotion-algebra/tree/3.6.2a1) (2026-12-23)
 
 [Full Changelog](https://github.com/TigreGotico/emotion-algebra/compare/3.6.1a2...3.6.2a1)
