@@ -1,18 +1,29 @@
 # Interop
+<!-- agent-hint
+covers: how to convert between models and what is lost
+source: emotion_algebra/projection.py, emotion_algebra/views.py, emotion_algebra/pad.py
+generated: no
+verify: python3 -c "import re,subprocess,sys,tempfile;p=re.findall(r'\x60{3}python\n(.*?)\x60{3}(?:\n\n\x60{3}text\n(.*?)\x60{3})?',open('docs/interop.md').read(),re.S);d=tempfile.mkdtemp();sys.exit(not p or any((r:=subprocess.run([sys.executable,'-c',c],cwd=d,capture_output=True,text=True)).returncode or o and r.stdout!=o for c,o in p))"
+see: valence_arousal.md
+-->
 
 Every model converts to every other, and **every conversion tells you what it
 destroys**.
 
 ```python
-from emotion_algebra import convert, fidelity, explain_loss, conversion_views
+from emotion_algebra import convert, conversion_views, prototype
 
-conversion_views()
-# ['core', 'circumplex', 'hourglass', 'lovheim', 'neuro', 'pad', 'plutchik']
-
-convert(prototype("anger"), "core", "pad")    # (-0.62, 0.62, 0.60)
-convert((-0.6, 0.8, 0.6), "pad", "core")      # -> AffectState
+print(conversion_views())
+print(tuple(round(v, 2) for v in convert(prototype("anger"), "core", "pad")))
+print(convert((-0.6, 0.8, 0.6), "pad", "core"))
 ```
-## Hub and spokes
+
+```text
+['core', 'circumplex', 'hourglass', 'lovheim', 'neuro', 'pad', 'plutchik']
+(-0.62, 0.62, 0.6)
+AffectState(positivity=0, negativity=0.6, potency=0.6, arousal=0.8, unpredictability=0)
+```
+## Conversion through the core
 
 Conversions route through the core. N models need 2N maps, not N².
 
@@ -34,12 +45,17 @@ Each view declares how much survives the trip.
 | `HEURISTIC` | Calibrated rather than derived. The numbers are a judgement call, and the target model may not be well-evidenced at all. |
 
 ```python
-fidelity("pad", "core")          # Fidelity.LOSSY
-fidelity("hourglass", "pad")     # Fidelity.HEURISTIC  -- the weakest leg wins
+from emotion_algebra import explain_loss, fidelity
 
+print(fidelity("pad", "core"))
+print(fidelity("hourglass", "pad"))  # the weakest leg wins
 print(explain_loss("circumplex", "core"))
-# potency and unpredictability. This is why the circumplex cannot tell
-# anger from fear: they differ on potency, and it has no potency axis.
+```
+
+```text
+lossy
+heuristic
+reading from circumplex [lossy]: potency and unpredictability. This is why the circumplex cannot tell anger from fear: they differ on potency, and it has no potency axis. Valence and arousal themselves are carried exactly.
 ```
 A conversion that loses information is fine. One that loses it **silently** is not.
 
@@ -62,12 +78,16 @@ core *has* a potency axis, and PAD's dominance is what it looks like from
 outside.
 
 ```python
+from emotion_algebra import convert, prototype
+
 for name in ("anger", "fear"):
     p, a, d = convert(prototype(name), "core", "pad")
     print(f"{name}: P={p:+.2f} A={a:.2f} D={d:+.2f}")
+```
 
-# anger: P=-0.62 A=0.62 D=+0.60
-# fear:  P=-0.52 A=0.64 D=-0.60
+```text
+anger: P=-0.62 A=0.62 D=+0.60
+fear: P=-0.52 A=0.64 D=-0.60
 ```
 Look at what PAD's third axis is *for*: anger and fear are nearly identical in
 Pleasure and Arousal and differ almost entirely on Dominance. That is the single
@@ -77,9 +97,10 @@ third axis at all.
 **What PAD loses:** `unpredictability` (it has no such axis), and **ambivalence**, a single signed Pleasure cannot represent positivity and negativity co-active, so
 bittersweet reads as mild.
 
-> **A caveat worth knowing.** The core's `potency` means *appraised coping*, > "can I act on this?", while PAD's dominance, as humans rate it, means how
-> in-control you *feel* while in the grip of the state. They correlate at r≈0.46,
-> and they are not the same construct: people rate `rage` as *less* dominant than
+> **A caveat worth knowing.** The core's `potency` means *appraised coping*,
+> "can I act on this?", while PAD's dominance, as humans rate it, means how
+> in-control you *feel* while in the grip of the state. They are related,
+> but they are not the same construct: people rate `rage` as *less* dominant than
 > `anger`, because being enraged is not being in control. The ordering that
 > matters (anger above fear) holds in both. The magnitudes do not transfer. See
 > [evidence](evidence.md).
@@ -89,8 +110,15 @@ bittersweet reads as mild.
 An even simpler drop: `(valence, arousal)`.
 
 ```python
-convert(prototype("anger"), "core", "circumplex")   # (-0.62, 0.62)
-convert(prototype("fear"),  "core", "circumplex")   # (-0.52, 0.64)
+from emotion_algebra import convert, prototype
+
+for name in ("anger", "fear"):
+    print(tuple(round(v, 2) for v in convert(prototype(name), "core", "circumplex")))
+```
+
+```text
+(-0.62, 0.62)
+(-0.52, 0.64)
 ```
 Note those two are **almost the same point**. The circumplex cannot tell anger
 from fear, which is the honest, structural limit of every valence/arousal model,
@@ -103,22 +131,28 @@ implementations of their authors' models, each graded. See
 [the models](models.md).
 
 ```python
-fidelity("core", "lovheim")    # Fidelity.HEURISTIC
-print(explain_loss("hourglass", "core"))
-# Sensitivity conflates negative valence with potency: it is unpleasant at
-# BOTH poles (anger and fear alike)... That conflation cannot be undone.
+from emotion_algebra import explain_loss, fidelity
+
+print(fidelity("core", "lovheim"))
+print(explain_loss("hourglass", "core")[:120])
+```
+
+```text
+heuristic
+reading from hourglass [heuristic]: Sensitivity conflates negative valence with potency: it is unpleasant at BOTH poles 
 ```
 ## Registering your own
 
 ```python
-from emotion_algebra.projection import register_view, Fidelity
+from emotion_algebra import AffectState
+from emotion_algebra.projection import Fidelity, register_view
 
 register_view(
     "my_model",
-    to_core=lambda x: ...,      # -> AffectState
-    from_core=lambda s: ...,    # -> your type
+    to_core=lambda x: AffectState(arousal=x),
+    from_core=lambda s: s.arousal,
     fidelity=Fidelity.LOSSY,
-    loses="what your model cannot represent",   # required, if not EXACT
+    loses="everything except arousal",  # required unless EXACT
 )
 ```
 A lossy view that does not declare its loss raises `ValueError`. That is

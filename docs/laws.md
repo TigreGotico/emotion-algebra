@@ -1,8 +1,15 @@
+# The laws
+<!-- agent-hint
+covers: which laws the Hourglass algebra obeys
+source: emotion_algebra/plutchik.py, emotion_algebra/distance.py
+generated: no
+verify: python3 -c 'import re,itertools;import emotion_algebra as m;from emotion_algebra.emotions import EMOTIONS;from emotion_algebra.feelings import FEELINGS;from emotion_algebra.float_emotion import FloatEmotion;t=open("docs/laws.md").read();E=dict(EMOTIONS);S=t.split("\n## ");G=lambda h:[re.split(" {4,}",l.strip())[0].split(" == ") for s in S if s.startswith(h) for b in re.findall("(?ms)^```\n(.*?)^```",s) for l in b.splitlines() if " == " in l];V=list(E.values());Q=lambda l,n:all(eval(x,n)==eval(l[0],n) for x in l[1:]);B=dict(E,neutral=m.Neutrality(),FloatEmotion=FloatEmotion,closest_emotion=m.closest_emotion);U=G("Identity")+G("Negation")+G("Conversion");A=G("Addition");assert len(U)==7 and len(A)==2,(U,A);assert all(Q(l,dict(B,e=e)) for l in U for e in V);assert all(Q(l,dict(B,e=e)) for l in G("Conversion") for e in FEELINGS.values());T=[(a,b,c) for d in {v.dimension.axis for v in V} for a,b,c in itertools.product([v for v in V if v.dimension.axis==d],repeat=3) if max(abs(x.emotional_flow+y.emotional_flow) for x,y in ((a,b),(b,c),(a,c)))<4 and abs(a.emotional_flow+b.emotional_flow+c.emotional_flow)<4];assert len(T)>50 and all(Q(l,dict(a=a,b=b,c=c)) for l in A for a,b,c in T);import subprocess,sys;c,o=re.search("(?ms)^```python\n(.*?)^```\n\n```text\n(.*?)^```",t).groups();assert subprocess.run([sys.executable,"-W","ignore","-c",c],capture_output=True,text=True).stdout==o'
+see: cli.md
+-->
+
 > **Plutchik / Hourglass model.** This page documents the laws of the
 > *Hourglass* algebra, one of the [models](models.md) this library
 > implements. For the affect core's laws, see [core-laws](core-laws.md).
-
-# The laws
 
 emotion-algebra calls itself an algebra, so the laws it obeys are written down
 here and **machine-checked** in `test/test_laws.py` with
@@ -113,7 +120,7 @@ formula, and it is locked by `test_both_attention_poles_score_positive`.
 Round-tripping through the float space preserves identity:
 
 ```
-closest_emotion(FloatEmotion.from_emotion(e)) == e
+closest_emotion(FloatEmotion.from_emotion(e).as_array) == e
 ```
 for all 24 named emotions and all 40 feelings.
 
@@ -131,11 +138,33 @@ Raising serotonin never moves the result toward a low-serotonin corner
 
 ## PAD
 
-`from_pad` is an **exact right inverse of `to_pad` on pleasure and dominance**, machine precision, not tolerance, wherever the target is reachable. Arousal is
-the exception by construction: `to_pad` reads it as a *max* over the axes, and a
-max is not invertible, so `from_pad` honours it as an activation floor. Roughly
-40% of the raw PAD cube is unreachable in the bounded Hourglass space (e.g.
-"maximally pleasant, zero arousal"). Those targets saturate rather than raise.
+`from_pad` is a **right inverse of `to_pad` on pleasure and dominance**, to machine
+precision, when its solution stays inside the Hourglass bounds. Outside them it
+saturates, and does not raise. An example is "maximally pleasant, zero arousal".
+
+Most of the PAD cube is outside. For about 60% of uniform random triples, the round
+trip does not give back pleasure and dominance:
+
+```python
+import numpy as np
+from emotion_algebra.pad import from_pad, to_pad
+
+rng = np.random.default_rng(0)
+n = 20000
+triples = zip(rng.uniform(-1, 1, n), rng.uniform(0, 1, n), rng.uniform(-1, 1, n))
+missed = 0
+for p, a, d in triples:
+    back = to_pad(from_pad(p, a, d))
+    missed += max(abs(back.pleasure - p), abs(back.dominance - d)) > 1e-6
+print(round(missed / n, 2))
+```
+
+```text
+0.6
+```
+
+Arousal is the exception by construction: `to_pad` reads it as a *max* over the axes,
+and a max is not invertible, so `from_pad` honours it as an activation floor.
 
 ## Serialization
 

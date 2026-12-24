@@ -1,4 +1,11 @@
 # Neurochemistry
+<!-- agent-hint
+covers: how neuromodulators map to the core
+source: emotion_algebra/neuro.py
+generated: no
+verify: python3 -c "import re,subprocess,sys,tempfile;p=re.findall(r'\x60{3}python\n((?:(?!\x60{3}).)*?)\x60{3}\n\n\x60{3}text\n(.*?)\x60{3}',open('docs/neurochemistry.md').read(),re.S);d=tempfile.mkdtemp();sys.exit(not p or any(subprocess.run([sys.executable,'-c',c],cwd=d,capture_output=True,text=True).stdout!=o for c,o in p))"
+see: lovheim.md
+-->
 
 The library has a neuromodulator layer. It maps neurotransmitters onto
 **computational roles**, not onto emotion names.
@@ -9,12 +16,14 @@ you can test and one you can't.
 ```python
 from emotion_algebra import NeuroState
 
-# Same threat. Only the coping chemistry differs.
-NeuroState(noradrenaline=.95, cortisol=.95, dopamine=.15).to_affect()
-# potency -0.77  ->  fear
+# Same threat: equal noradrenaline and cortisol. Only dopamine and testosterone differ.
+print(round(NeuroState(noradrenaline=.95, cortisol=.95, dopamine=.15).to_affect().potency, 2))
+print(round(NeuroState(noradrenaline=.95, cortisol=.95, dopamine=.85, testosterone=.9).to_affect().potency, 2))
+```
 
-NeuroState(noradrenaline=.90, dopamine=.85, testosterone=.9).to_affect()
-# potency +0.86  ->  approach
+```text
+-0.77
+0.4
 ```
 ## Why not Lövheim's cube
 
@@ -22,10 +31,8 @@ Lövheim (2012) maps three monoamines onto the eight Tomkins affects, one per cu
 corner. It's an appealing picture and it turns up constantly in ML papers.
 
 It has **never been empirically tested.** No study has measured monoamine levels
-against discrete emotion reports in the same subjects. It appeared in *Medical
-Hypotheses*, which by explicit editorial policy did not practise external peer
-review, an Elsevier panel found the journal was publishing "baseless,
-speculative, non-testable" material and removed the editor in 2010.
+against discrete emotion reports in the same subjects. The abstract
+itself says that "further empirical studies are needed to establish its validity".
 
 For scale: the far narrower serotonin-*depression* hypothesis, studied enormously
 more, did not survive umbrella review (Moncrieff et al. 2022). A
@@ -48,7 +55,7 @@ most replicated work in systems neuroscience.
 | **acetylcholine** | **expected** uncertainty. Attentional precision (Yu & Dayan 2005) | unpredictability |
 | **serotonin** | patience, behavioural inhibition, aversive weighting, effective time horizon (Doya 2002) | negativity (−), potency |
 | **cortisol** | sustained threat under low coping | negativity, potency (−) |
-| **opioids / oxytocin** | hedonic *liking*. Affiliation | positivity |
+| **opioids** | hedonic *liking*. Affiliation | positivity |
 | **testosterone** | dominance and status seeking | potency |
 
 Doya (2002), *Metalearning and neuromodulation*, is the canonical framing:
@@ -82,7 +89,7 @@ from emotion_algebra import NeuroState, dominant
 
 cases = {
   "threat, cannot cope":  NeuroState(noradrenaline=0.95, cortisol=0.95, dopamine=0.15),
-  "threat, CAN cope":     NeuroState(noradrenaline=0.90, dopamine=0.85, testosterone=0.9),
+  "threat, CAN cope":     NeuroState(noradrenaline=0.95, cortisol=0.95, dopamine=0.85, testosterone=0.9),
   "reward":               NeuroState(dopamine=0.90, opioids=0.90),
   "novelty, safe":        NeuroState(noradrenaline=0.80, acetylcholine=0.90),
   "depleted":             NeuroState(dopamine=0.15, opioids=0.10, serotonin=0.20),
@@ -90,21 +97,32 @@ cases = {
 for name, ns in cases.items():
     a = ns.to_affect()
     print(f"{name:22} potency={a.potency:+.2f}  ->  {dominant(a)}")
-
-# threat, cannot cope    potency=-0.77  ->  fear
-# threat, CAN cope       potency=+0.86  ->  ecstasy
-# reward                 potency=+0.59  ->  joy
-# novelty, safe          potency=+0.09  ->  surprise
-# depleted               potency=-0.39  ->  sadness
 ```
+
+```text
+threat, cannot cope    potency=-0.77  ->  fear
+threat, CAN cope       potency=+0.40  ->  ecstasy
+reward                 potency=+0.59  ->  joy
+novelty, safe          potency=+0.09  ->  surprise
+depleted               potency=-0.39  ->  sadness
+```
+
+The two threats have the same noradrenaline and cortisol. Dopamine and testosterone
+turn potency positive. The high dopamine also raises positivity, so the nearest name
+for the second threat is `ecstasy`, just ahead of `anger`. Read the coordinates, not
+only the name.
+
 ## Both directions
 
 ```python
 from emotion_algebra import NeuroState, prototype
 
-NeuroState.from_affect(prototype("terror"))
-# NeuroState(dopamine=0.14, noradrenaline=0.62, serotonin=0.31,
-#            acetylcholine=1.0, cortisol=0.82, ...)
+n = NeuroState.from_affect(prototype("terror"))
+print(round(n.dopamine, 2), round(n.noradrenaline, 2), round(n.acetylcholine, 2), round(n.cortisol, 2))
+```
+
+```text
+0.14 0.62 1.0 0.82
 ```
 The inverse is **lossy, and says so**: seven modulators do not determine five axes,
 nor the reverse. It returns the **minimum-norm** chemistry consistent with the
@@ -120,10 +138,15 @@ His three monoamines are a **subset** of ours, so his cube remains available as 
 coordinate drop, for anyone with a downstream consumer that expects it:
 
 ```python
-from emotion_algebra import convert, prototype, fidelity
+from emotion_algebra import convert, fidelity, prototype
 
-convert(prototype("rage"), "core", "lovheim")   # -> LovheimPoint
-fidelity("core", "lovheim")                     # Fidelity.HEURISTIC
+print(convert(prototype("rage"), "core", "lovheim"))
+print(fidelity("core", "lovheim"))
+```
+
+```text
+fear/terror
+heuristic
 ```
 It is graded `SPECULATIVE`. Convert to it if you need it. **Do not cite it.**
 
@@ -135,8 +158,13 @@ Every modulator sits in `[0, 1]` **relative to the individual's own baseline**, 
 ```python
 from emotion_algebra import NeuroState, at_rest
 
-NeuroState().is_baseline               # True
-at_rest(NeuroState().to_affect())      # True -- resting chemistry IS resting affect
+print(NeuroState().is_baseline)
+print(at_rest(NeuroState().to_affect()))  # resting chemistry is resting affect
+```
+
+```text
+True
+True
 ```
 Which is the same point the rest of the library keeps making: **rest is a place,
 and it is not the origin.**

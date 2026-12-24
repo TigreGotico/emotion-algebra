@@ -1,22 +1,35 @@
 # Evidence
+<!-- agent-hint
+covers: the grade of each construct, the source of each number, and which claims survive a change of the guesses
+source: emotion_algebra/evidence.py, emotion_algebra/provenance.py, scripts/robustness.py
+generated: no
+verify: python3 -c "import re,subprocess,sys,tempfile;p=re.findall(r'\x60{3}python\n(.*?)\x60{3}(?:\n\n\x60{3}text\n(.*?)\x60{3})?',open('docs/evidence.md').read(),re.S);d=tempfile.mkdtemp();r=subprocess.run([sys.executable,'-c','\nprint(chr(30))\n'.join(c for c,o in p)],cwd=d,capture_output=True,text=True);q=r.stdout.split(chr(30)+'\n');sys.exit(r.returncode or not p or len(q)!=len(p) or any(o and x!=o for (c,o),x in zip(p,q)))" && python3 -m pytest -q test/test_provenance.py test/test_robustness.py -k docs
+see: theory.md
+-->
 
 Affective science does not speak with one voice. Some of the models in this
-library are replicated across cultures and meta-analyses. One was published in a
-journal that did not practise external peer review. **A library that presents them
-all in the same typeface is lying by omission.**
+library are replicated across cultures and meta-analyses. One has never been
+tested empirically. **A library that presents them all in the same typeface is lying
+by omission.**
 
 So every construct carries a machine-readable grade and its citation:
 
 ```python
 from emotion_algebra import evidence
 
-evidence.grade_of("circumplex")          # Grade.ESTABLISHED
-evidence.grade_of("lovheim.cube")        # Grade.SPECULATIVE
-
-print(evidence.report())                 # the whole table, with citations
-
-evidence.get("lovheim.cube").citable     # False
+print(evidence.grade_of("circumplex"))
+print(evidence.grade_of("lovheim.cube"))
+print(evidence.get("lovheim.cube").citable)
 ```
+
+```text
+established
+speculative
+False
+```
+
+`evidence.report()` returns the whole table, with citations.
+
 ## The grades
 
 | Grade | Meaning |
@@ -90,10 +103,9 @@ evidence supports, not what the construct is good for.
 **`SPECULATIVE`**
 
 - **Lövheim's cube.** **Never empirically tested**, no study has measured monoamine
-  levels against discrete emotion reports in the same subjects. The venue,
-  *Medical Hypotheses*, did not practise external peer review. An Elsevier panel
-  found it was publishing "baseless, speculative, non-testable" material and
-  removed the editor in 2010. For scale, the far narrower serotonin-*depression*
+  levels against discrete emotion reports in the same subjects. The abstract
+  itself says that "further empirical studies are needed to establish its validity".
+  For scale, the far narrower serotonin-*depression*
   hypothesis did not survive umbrella review (Moncrieff et al. 2022), and a
   3-monoamine → 8-discrete-emotion mapping is a much stronger claim on far less
   evidence.
@@ -113,8 +125,8 @@ evidence supports, not what the construct is good for.
   (angle) from intensity (radius). The affect circumplex is an **ellipse**
   (Stanisławski, Cieciuch & Strus 2021), so the decomposition does not hold. This
   is why the library does not use a polar or conical geometry.
-- **Cambria's Hourglass.** Self-described as "a derivative of Plutchik's wheel",
-  constructed to compute a polarity score for sentiment analysis. No
+- **Cambria's Hourglass.** Self-described as "primarily inspired by Plutchik's studies on
+  human emotions", constructed to compute a polarity score for sentiment analysis. No
   factor-analytic derivation from ratings data. And its own polarity formula takes
   the **absolute value** of Attention and Sensitivity, a formal admission that
   those axes are not hedonically bipolar, which contradicts the bipolar geometry
@@ -128,14 +140,13 @@ marked in the code, and they should not be cited.
 **Appraised coping is not felt dominance** (`PROVISIONAL`). Our `potency` axis
 means *appraised coping potential*, "can I act on this?", the antecedent
 judgement that Smith & Ellsworth and Lerner & Keltner measured. PAD's *dominance*
-means how in-control you feel *while in the grip* of the state. They correlate at
-only **r = 0.46**, and the residuals look systematic: humans rate `rage` as *less*
+means how in-control you feel *while in the grip* of the state. The two are related, but the differences look systematic: humans rate `rage` as *less*
 dominant than `anger` (being enraged is not being in control), while the appraisal
 literature has rage as the *higher*-coping state.
 
-The direction is stable. The magnitude is not established. It rests on 25 emotion
-terms, three of which needed hand-picked substitutes for word-sense confounds
-(Warriner's *ecstasy* is the drug). **Do not cite it.**
+The direction is stable. The magnitude is not established. The comparison needs
+hand-picked substitutes for some terms, because of word-sense confounds (Warriner's
+*ecstasy* is the drug). No result file is in the repository. **Do not cite it.**
 
 ## Arguing with a grade
 
@@ -143,6 +154,8 @@ Every grade carries its citation. If you think one is wrong, the source is right
 there:
 
 ```python
+from emotion_algebra import evidence
+
 print(evidence.get("plutchik.antipodal").cite)
 print(evidence.get("plutchik.antipodal").note)
 ```
@@ -162,9 +175,17 @@ So every constant in the library carries its own provenance:
 ```python
 from emotion_algebra import provenance
 
-provenance.of("homeostasis.NEGATIVITY_BIAS").provenance   # Provenance.CALIBRATED
-print(provenance.report())                                # the full audit
+print(provenance.of("homeostasis.NEGATIVITY_BIAS").provenance)
+print(provenance.counts())
 ```
+
+```text
+calibrated
+{'fitted': 4, 'published': 0, 'calibrated': 33, 'structural': 9, 'assumed': 0}
+```
+
+`provenance.report()` returns the full audit.
+
 | Provenance | Meaning | Count |
 | --- | --- | --- |
 | `FITTED` | Derived from a dataset. The record names the script that did it, except for `neural.PROBE`: its script is not in the repository | **4** |
@@ -322,36 +343,37 @@ below 1. Prefer `action_readiness()`, the full distribution, over `dominant_tend
 
 # Open gaps
 
-Standing, and not currently fixable:
+These gaps are open:
 
 - **Potency and unpredictability are not fitted.** Pending the GRID data.
 - **The text layer is English. Portuguese and Arabic are experimental.** Every
   dataset behind it (DeepMoji, GoEmotions, EmoBank, Warriner) is English. The
   *core*, appraisal → affect → tendency, is language-agnostic. The text layer is
-  not. A language with no evaluated encoder is
-  [refused](text_emoji.md#the-language-boundary) rather than approximated.
+  not. It does not detect the language: it reads a text as English unless you pass
+  `lang`. A `lang` code with no evaluated encoder is
+  [refused](text_emoji.md#the-language-boundary).
 
   Where a probe fitted on English is applied zero-shot, the crux test asks two
   things: do anger and fear separate, and do they separate on **potency**? The
-  results:
+  verdicts are:
 
-  | lang | potency *d* | separating axis | verdict |
-  |---|---|---|---|
-  | en | +0.77 | potency | n/a |
-  | pt | +0.46 | potency | transfers |
-  | ar | +0.28 | **unpredictability** | **partial** |
+  | lang | separating axis | verdict |
+  |---|---|---|
+  | pt | potency | transfers |
+  | ar | **unpredictability** | **partial** |
 
-  **The anger/fear-on-potency claim is NOT established for Arabic.** It is shipped
-  with this table beside it, not without one.
-- **No Arabic affective norms exist.** Not "we could not obtain them", there is
-  no human-rated Arabic valence/arousal/dominance lexicon at all. The Arabic
-  entries in the widely-used NRC lexicon family are *machine translations* of
-  English sentiment scores, which record English raters' judgements, not Arabic
-  speakers'. They are not used here. The only openly available Portuguese norms
-  are Brazilian, not European. So per-language prototype coordinates cannot be
-  fitted, and `prototypes.cross_lingual_transfer` is graded `CONTESTED`
-  accordingly: GRID supports the four *dimensions* replicating across cultures,
-  but not the *per-term positions*.
+  `scripts/validate/eval_multilingual.py` measures the effect sizes, and
+  `evidence.get("text.multilingual_transfer").note` records them. **The
+  anger/fear-on-potency claim is NOT established for Arabic.**
+- **The prototypes are not checked in another language.** No human-rated Arabic norms
+  with valence, arousal and dominance were located. ANLAW (Azar & Sorace, AMLaP 2021)
+  rates 422 Lebanese Arabic words on valence and arousal only. The Arabic entries in
+  the widely-used NRC lexicon family are *machine translations* of English scores, so
+  they are not used here. For European Portuguese, Soares et al. (2012,
+  [DOI 10.3758/s13428-011-0131-7](https://doi.org/10.3758/s13428-011-0131-7)) rate 1,034
+  words on all three, but the prototypes are not yet compared with them. So
+  `prototypes.cross_lingual_transfer` is graded `CONTESTED`: GRID supports the four
+  *dimensions* replicating across cultures, but not the *per-term positions*.
 - **The distance metric is unvalidated.** No Euclidean-vs-angular comparison
   against human similarity judgements exists here. Russell's (1980) similarity
   matrix was not obtainable.

@@ -1,34 +1,43 @@
 # emotion-algebra documentation
+<!-- agent-hint
+covers: the reading order of the docs and one line for each page
+source: docs/
+generated: no
+verify: diff <(ls docs/*.md | grep -v index.md | xargs -n1 basename | sort) <(grep -o '([A-Za-z_-]*\.md)' docs/index.md | tr -d '()' | sort -u) && python3 -c 'import re,sys,subprocess;t=open("docs/index.md").read();c,o=re.findall("(?s)```python\n((?:(?!```).)*?)```\n\n```text\n(.*?)```",t)[0];import inspect,emotion_algebra as m;f=re.findall(r"(?m)^    (\w+), +# ",t);assert f==list(m.CORE_AXES) or f==list(inspect.signature(m.AffectState).parameters),f;sys.exit(subprocess.run([sys.executable,"-c",c],capture_output=True,text=True).stdout!=o)'
+see: quickstart.md
+-->
 
 A library for representing, reasoning about, and computing with emotion.
 
-There are two ways in. Pick whichever fits.
+```bash
+uv pip install --prerelease=allow emotion-algebra
+```
 
----
+## Pages
 
-## "I want to use it"
+In reading order:
 
-| | |
+| Page | What you get there |
 | --- | --- |
-| **[Quickstart](quickstart.md)** | Five minutes, hands-on. Everything you need to be productive. |
-| **[Building an agent](agents.md)** | Set points, drives, moods, temperament, the pattern for anything that has to *feel* over time. |
-| **[Text & emoji](text_emoji.md)** | Getting emotion out of language, and which method to trust. |
-| **[Interop](interop.md)** | PAD, VAD, the circumplex, and converting to whatever your other tools speak. |
-| **[CLI](cli.md)** | `emotion-algebra` from the shell. |
-| **[API reference](api_reference.md)** | Every public symbol. |
-
-## "I want to know if I can trust it"
-
-| | |
-| --- | --- |
-| **[The model](theory.md)** | Why these five coordinates, and not the ones every other library uses. |
-| **[Evidence](evidence.md)** | Every construct, its grade, and its citation. The library's own epistemics. |
-| **[The laws](core-laws.md)** | The algebra, formally, including the laws it deliberately *refuses*. |
-| **[Appraisal](appraisal.md)** | Where emotions come from. The generative layer. |
-| **[Neurochemistry](neurochemistry.md)** | Neuromodulators as computational roles. |
-| **[The models](models.md)** | Every model this library implements, its grade, and how they map. |
-
----
+| [Quickstart](quickstart.md) | A first use of the library |
+| [The model](theory.md) | Why these five coordinates |
+| [Evidence](evidence.md) | Each construct, its grade and its citation |
+| [Building an agent](agents.md) | Set points, drives, temperament |
+| [State and timeline](state.md) | Accumulation over the four Hourglass axes |
+| [Core laws](core-laws.md) | The laws of the affect core |
+| [Appraisal](appraisal.md) | From events to emotions |
+| [Neurochemistry](neurochemistry.md) | Neuromodulators as computational roles |
+| [Lövheim cube](lovheim.md) | The three-monoamine model |
+| [Interop](interop.md) | Conversion between models |
+| [Valence and arousal](valence_arousal.md) | Valence, arousal, type and polarity |
+| [Text and emoji](text_emoji.md) | Emotion from text and emoji |
+| [The models](models.md) | Each model, its grade and its maps |
+| [Emotion taxonomy](taxonomy.md) | The 24 named emotions and the name collisions |
+| [Feelings](feelings.md) | Plutchik's dyads |
+| [Emotion algebra](algebra.md) | The Hourglass operators |
+| [Hourglass laws](laws.md) | The laws of the Hourglass algebra |
+| [CLI reference](cli.md) | The command line |
+| [API reference](api_reference.md) | The public symbols |
 
 ## The one idea
 
@@ -44,15 +53,17 @@ and you can act on it. Fear is what you feel when you can't.
 That axis, `potency`, is why this library exists:
 
 ```python
-from emotion_algebra import prototype, dominant
+from emotion_algebra import dominant, prototype
 
-anger = prototype("anger")   # unpleasant, aroused, potency +0.60
-fear  = prototype("fear")    # unpleasant, aroused, potency -0.60
-
-dominant(anger.blend(fear, 0.5))
-# 'distress'
+anger = prototype("anger")  # unpleasant, aroused, potency +0.60
+fear = prototype("fear")    # unpleasant, aroused, potency -0.60
+print(dominant(anger.blend(fear, 0.5)))
 ```
-Libraries built on Plutchik's wheel place anger and fear at *opposite ends of one
+
+```text
+distress
+```
+A model built on Plutchik's wheel places anger and fear at *opposite ends of one
 axis*, so that blend comes out as the **zero vector**, perfect neutrality. Blend
 the two most intense negative states a person can have, and get *calm*.
 

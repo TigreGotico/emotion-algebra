@@ -1,4 +1,11 @@
 # The model
+<!-- agent-hint
+covers: why the core has these five coordinates
+source: emotion_algebra/affect.py, emotion_algebra/evidence.py, emotion_algebra/prototypes.py
+generated: no
+verify: python3 -c "import re,subprocess,sys,tempfile,inspect;from emotion_algebra import AffectState;t=open('docs/theory.md').read();assert re.findall(r'(?m)^    (\w+), +# ',t)==list(inspect.signature(AffectState).parameters);p=re.findall(r'\x60{3}python\n(.*?)\x60{3}(?:\n\n\x60{3}text\n(.*?)\x60{3})?',t,re.S);d=tempfile.mkdtemp();sys.exit(not p or any((r:=subprocess.run([sys.executable,'-c',c],cwd=d,capture_output=True,text=True)).returncode or o and r.stdout!=o for c,o in p))"
+see: evidence.md
+-->
 
 Most emotion libraries pick a theory and implement it. This one implements
 several, **grades them by evidence**, and routes every conversion through the one
@@ -28,8 +35,8 @@ Two more symptoms of the same mistake:
   absolute values are an **admission**: both poles of Sensitivity are
   unpleasant, so the axis is not hedonically bipolar, which contradicts the
   bipolar geometry the model otherwise assumes.
-- PAD's Dominance had to be *reconstructed by fitted regression*, because
-  collapsing anger and fear onto one axis had thrown the dimension away.
+- A model that puts anger and fear on one axis loses the control dimension, so
+  PAD's Dominance cannot be read back from it.
 
 And the audit itself:
 
@@ -40,9 +47,9 @@ And the audit itself:
 | No discrete-emotion signatures | `ESTABLISHED` | Lindquist (2012) + Siegel (2018): two meta-analyses, two modalities, same null |
 | Fontaine's GRID (4-D) | `SUPPORTED` | Derived from 144 componential features across cultures |
 | Valence bipolarity | `CONTESTED` | Happy and sad **co-activate** (Larsen 2001). Unresolved, both readings shipped |
-| Lövheim's cube | `SPECULATIVE` | **Never tested.** Venue did not practise external peer review |
+| Lövheim's cube | `SPECULATIVE` | **Never tested empirically.** Its abstract asks for empirical studies |
 | Plutchik's antipodal wheel | `METAPHOR` | Smith & Schneider (2009), >2,000 tests: *"no empirical support"* |
-| Cambria's Hourglass | `METAPHOR` | Self-described derivative of the wheel. Built for sentiment engineering |
+| Cambria's Hourglass | `METAPHOR` | Inspired by Plutchik's studies. Built for sentiment engineering |
 
 Ask the library yourself:
 
@@ -56,7 +63,7 @@ Fontaine, Scherer, Roesch & Ellsworth (2007), *The world of emotions is not
 two-dimensional*, derived four dimensions empirically and cross-culturally.
 That is the core, with one refinement.
 
-```python
+```
 AffectState(
     positivity,        # [0, 1]   separable hedonic channels...
     negativity,        # [0, 1]   ...so bittersweet is representable
@@ -71,10 +78,15 @@ AffectState(
 Now the crux case comes out right:
 
 ```python
->>> anger = prototype("anger")   # negative, aroused, potency +0.60
->>> fear  = prototype("fear")    # negative, aroused, potency -0.60
->>> dominant(anger.blend(fear, 0.5))
-'distress'                       # not 'neutrality'
+from emotion_algebra import dominant, prototype
+
+anger = prototype("anger")  # negative, aroused, potency +0.60
+fear = prototype("fear")    # negative, aroused, potency -0.60
+print(dominant(anger.blend(fear, 0.5)))
+```
+
+```text
+distress
 ```
 ## It is not a vector space
 
@@ -105,9 +117,14 @@ What an organism falls toward is a **set point**, and it is not at zero:
   "Bad is stronger than good" (Baumeister et al. 2001).
 
 ```python
->>> at_rest(ORIGIN)      # the origin is NOT rest
+from emotion_algebra import ORIGIN, SET_POINT, at_rest
+
+print(at_rest(ORIGIN))     # the origin is not rest
+print(at_rest(SET_POINT))  # the set point is
+```
+
+```text
 False
->>> at_rest(SET_POINT)   # this is
 True
 ```
 Which gives the dynamical system an agent actually needs:
@@ -123,8 +140,14 @@ felt signal of it. `drive(state)` returns the restoring vector, the thing a
 needs-driven agent minimises:
 
 ```python
->>> relax(prototype("terror"), dt=..., half_life=300)
-terror -> fear -> apprehension -> acceptance     # a recovery trajectory
+from emotion_algebra import dominant, prototype, relax
+
+terror = prototype("terror")
+print([dominant(relax(terror, dt=dt, half_life=300)) for dt in (0, 150, 300, 900, 3600)])
+```
+
+```text
+['terror', 'fear', 'apprehension', 'pensiveness', 'acceptance']
 ```
 ## Names are a readout, not a basis
 
@@ -133,10 +156,16 @@ emotions. Cowen & Keltner (2017) find categories bridged by **continuous
 gradients**. So the honest answer to "what emotion is this?" is a *distribution*:
 
 ```python
->>> label(mid, top_k=3)
-{'distress': 0.81, 'fear': 0.10, 'loathing': 0.10}
->>> entropy(mid)
-2.98   # it sits between names, and says so
+from emotion_algebra import entropy, label, prototype
+
+mid = prototype("anger").blend(prototype("fear"), 0.5)
+print({k: round(v, 2) for k, v in label(mid, top_k=3).items()})
+print(round(entropy(mid), 2))  # it sits between names
+```
+
+```text
+{'distress': 0.49, 'distraction': 0.27, 'annoyance': 0.24}
+4.24
 ```
 `dominant()` is the argmax convenience. It throws away the runners-up, which is
 where the gradient lives.
@@ -177,9 +206,16 @@ same functional dimensions. A mapping to emotion *names* could never show that.
 The payoff, in one test:
 
 ```python
-# same threat. only the coping chemistry differs.
-NeuroState(noradrenaline=.95, cortisol=.95, dopamine=.15).to_affect()   # potency -0.77 -> fear
-NeuroState(noradrenaline=.90, dopamine=.85, testosterone=.9).to_affect() # potency +0.86 -> approach
+from emotion_algebra import NeuroState
+
+# Same threat: equal noradrenaline and cortisol. Only dopamine and testosterone differ.
+print(round(NeuroState(noradrenaline=.95, cortisol=.95, dopamine=.15).to_affect().potency, 2))
+print(round(NeuroState(noradrenaline=.95, cortisol=.95, dopamine=.85, testosterone=.9).to_affect().potency, 2))
+```
+
+```text
+-0.77
+0.4
 ```
 Lövheim's three monoamines are a **subset** of these, so his cube stays reachable
 as a coordinate drop. Nothing downstream breaks.
@@ -198,16 +234,19 @@ N models, 2N maps, not N². Every pair is reachable, **always**, and every map
 says what it costs:
 
 ```python
->>> fidelity("hourglass", "pad")
-<Fidelity.HEURISTIC>
->>> print(explain_loss("circumplex", "core"))
-potency and unpredictability. This is why the circumplex cannot tell anger
-from fear: they differ on potency, and it has no potency axis.
+from emotion_algebra import explain_loss, fidelity
+
+print(fidelity("hourglass", "pad"))
+print(explain_loss("circumplex", "core"))
 ```
-**PAD is now exact on its own axes.** Pleasure *is* valence, Arousal *is* arousal,
-Dominance *is* potency. The fitted weights, the closed-form inverse, and the ~40%
-unreachable region are all gone, they were only ever compensating for an axis the
-Hourglass had destroyed.
+
+```text
+heuristic
+reading from circumplex [lossy]: potency and unpredictability. This is why the circumplex cannot tell anger from fear: they differ on potency, and it has no potency axis. Valence and arousal themselves are carried exactly.
+```
+**PAD is exact on its own axes.** Pleasure *is* valence, Arousal *is* arousal,
+Dominance *is* potency. No fitted weights are necessary, because the core keeps the
+control axis.
 
 A conversion that loses information is fine. A conversion that loses it
 **silently** is not.

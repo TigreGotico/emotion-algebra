@@ -1,4 +1,11 @@
 # Text & emoji
+<!-- agent-hint
+covers: how to get emotion from text and emoji
+source: emotion_algebra/neural.py, emotion_algebra/multilingual.py, emotion_algebra/emoji.py, emotion_algebra/lang.py
+generated: no
+verify: python3 -c "import re,subprocess,sys,tempfile;p=re.findall(r'\x60{3}python\n(.*?)\x60{3}(?:\n\n\x60{3}text\n(.*?)\x60{3})?',open('docs/text_emoji.md').read(),re.S);d=tempfile.mkdtemp();subprocess.run([sys.executable,'-c','import emotion_algebra as e;e.affect_from_text(chr(97))'],cwd=d,capture_output=True);sys.exit(not p or any((r:=subprocess.run([sys.executable,'-c',c],cwd=d,capture_output=True,text=True)).returncode and 'emotion-algebra[multilingual]' not in r.stderr or o and r.stdout!=o for c,o in p))"
+see: models.md
+-->
 
 Getting emotion out of language.
 
@@ -11,9 +18,13 @@ angry, afraid = affect_from_texts([
     "This is the third time your app has lost my work. Fix it.",
     "I don't know if I'm doing this right and I'm scared I've broken something.",
 ])
+for s in (angry, afraid):
+    print(round(s.valence, 2), round(s.potency, 2), dominant(s))
+```
 
-angry.valence,  angry.potency    # -0.43, +0.16   -> 'disgust'
-afraid.valence, afraid.potency   # -0.47, -0.43   -> 'apprehension'
+```text
+-0.43 0.16 disgust
+-0.47 -0.42 apprehension
 ```
 Near-identical valence. **Opposite potency.** One user will escalate. The other
 will quietly leave.
@@ -28,90 +39,127 @@ which emoji a message carried. It has no theory of emotion at all, which is
 exactly why it is worth listening to. It is a representation of how people
 *actually write* when they feel things.
 
-A 325-float linear probe, fitted on **GoEmotions** (Demszky et al. 2020, 43,410
-human-labelled comments) and shipped with the package, maps its 64-emoji output
-onto the affect core.
+A linear probe, shipped with the package as
+`emotion_algebra/deepmoji_probe.json`, maps the 64 emoji probabilities and eight
+typographic cues onto the affect core. Its arousal weights were fitted on
+**EmoBank** (Buechel & Hahn 2017) human ratings, the other axes on
+**GoEmotions** (Demszky et al. 2020) label prototypes. Text input needs the `neural` extra.
 
-The model weights (~90 MB) download on first use and are cached.
+The model weights (about 90 MB) download on first use and are cached. The first
+call prints a download line to standard output.
 
 ```python
+import numpy as np
 from emotion_algebra import affect_from_features
 
-# If you already have DeepMoji features, skip the encoder entirely.
-affect_from_features(features)      # (n, 64) -> list[AffectState]
+features = np.zeros((2, 64))  # (n, 64) DeepMoji features
+texts = ["first text", "second text"]  # the typographic cues need the texts
+print(len(affect_from_features(features, texts)))
+```
+
+```text
+2
 ```
 ## What it is good at, and what it is not
 
-Measured on **EmoBank** (Buechel & Hahn 2017), held out, a different corpus, at
-sentence level, never seen during fitting.
+Emoji carry hedonic tone. Typography carries activation: exclamation density,
+capitals ratio, stretched vowels (`sooo`), length, ellipses and intensifiers.
+The probe gives the typographic cues weight for arousal only.
 
-| axis | held-out correlation |
-| --- | --- |
-| **valence** | **+0.42** |
-| **arousal** | **+0.35** |
-| **potency** | recovers the angry/frightened distinction (see above) |
-
-### Emoji tell you how someone feels. Punctuation tells you how loudly.
-
-Arousal is the interesting one. A probe built on the **emoji distribution alone**
-scores +0.16. Eight **typographic cues**, exclamation density, capitals ratio,
-stretched vowels (`sooo`), length, ellipses, intensifiers, score **+0.32 on their
-own**, twice as well. Together they reach +0.35.
-
-Emoji encode hedonic tone. **emphasis encodes activation**. SHOUTING is arousal.
-
-So the probe gets both, and the typographic rows are wired to arousal and nothing
-else, letting them touch valence measurably degraded it.
-
-One subtlety worth knowing about: DeepMoji reads `!` as *excitement*, and
-excitement looks positive to it. Left alone, both *"this is wonderful!!!"* and
-*"this is unacceptable!!!"* drift toward **neutral valence**, nonsense in one
-direction and dangerously wrong in the other. So the encoder is shown the text
-with emphasis stripped, while the typographic cues see it intact:
+DeepMoji reads `!` as excitement, and excitement looks positive to it. So the
+encoder reads the text with emphasis stripped, while the typographic cues read the
+original. Emphasis changes how loud a text is, not whether it is good or bad.
 
 ```python
-affect_from_text("this is wonderful")             # arousal 0.52, valence +0.56
-affect_from_text("this is wonderful!!!")          # arousal 0.95, valence +0.56
-affect_from_text("THIS IS COMPLETELY UNACCEPTABLE!!!")   # arousal 0.90, valence -0.51
-```
-Emphasis changes how *loud* something is. It does not change whether it is good or
-bad. That is now true of the model as well as of people.
+from emotion_algebra import affect_from_text
 
-> Honest ceiling: EmoBank's arousal ratings have low inter-annotator agreement, so
-> +0.35 from 72 linear features is decent but not a solved problem. A fine-tuned
-> transformer would do better and cost far more.
+for text in ["this is wonderful", "this is wonderful!!!", "THIS IS COMPLETELY UNACCEPTABLE!!!"]:
+    s = affect_from_text(text)
+    print(round(s.arousal, 2), round(s.valence, 2), text)
+```
+
+```text
+0.52 0.56 this is wonderful
+0.95 0.56 this is wonderful!!!
+0.9 -0.51 THIS IS COMPLETELY UNACCEPTABLE!!!
+```
+
+The DeepMoji model downloads on first use to `~/.cache/deepmoji`. Set `DEEPMOJI_CACHE`
+to use another directory.
 
 ## Emoji
 
 ```python
-from emotion_algebra import from_emoji, score_emojis, EMOJI_EMOTION_MAP
+from emotion_algebra import from_emoji, score_emojis
 
-from_emoji("😡")
-score_emojis("shipping today 🎉🎉")
+print(from_emoji("😡"))
+print(score_emojis("shipping today 🎉🎉").snapshot())
+```
+
+```text
+rage
+[0. 0. 4. 0.]
 ```
 A direct emoji→emotion map, extensible with `register_emoji`. Note that
 `affect_from_text` already handles emoji well, DeepMoji was trained on exactly
 this signal, so reach for the map when you want an explicit, auditable lookup
 rather than a learned one.
 
-## Why there is no word lexicon
+`register_emoji` lasts for one process:
 
-There used to be one. It mapped **`terrified` to positive sentiment**, `happy` to
-*anticipation*, and `miserable` to *anger*, and on *"I'm scared I've broken
-something"* it fired on **`broken` → anger**, reporting an angry, approach-motivated
-user. The exact opposite of the truth.
+```python
+from emotion_algebra import from_emoji, register_emoji
 
-A bag of words has no syntax and no word senses, and its labels were unsourced. It
-failed this library's own evidence standard more badly than anything the library
-criticises, so it was removed rather than shipped with a warning label.
+register_emoji("🤖", "trust")
+print(from_emoji("🤖"))
+```
+
+```text
+trust
+```
+
+To extend the map for every user, edit `_EMOJI_EMOTION_MAP_RAW` in
+`emotion_algebra/emoji.py`:
+
+1. Use an emotion name that `get_emotion` accepts.
+2. Cite the basis for the reading in the comment of the entry.
+
+## No word lexicon
+
+The library has no word-to-emotion lexicon. A bag of words has no syntax and no
+word senses, so it can read "I'm scared I've broken something" as anger.
 
 ## The language boundary
 
-The text layer reads **English**. Hand it anything else and it raises
-`UnsupportedLanguageError`.
+**The text layer does not detect the language of a text.** It reads every text as
+English unless you pass `lang`:
 
-That refusal is deliberate, and it is worth being precise about why, because
-"unsupported" usually means *degraded* and here it means something worse.
+| `lang` | What happens |
+|---|---|
+| not set, or `"en"` | DeepMoji and the English cues read the text, whatever its language |
+| `"pt"`, `"ar"` | the [experimental multilingual probe](#portuguese-and-arabic-experimental) reads it |
+| any other code | `UnsupportedLanguageError` |
+
+So a text in another language without `lang` gives a wrong number and no error. This
+Arabic sentence means "I am very angry with you":
+
+```python
+from emotion_algebra import affect_from_text, dominant
+from emotion_algebra.lang import UnsupportedLanguageError
+
+print(dominant(affect_from_text("أنا غاضب جدا منك")))
+try:
+    affect_from_text("Ich bin wütend", lang="de")
+except UnsupportedLanguageError:
+    print("refused")
+```
+
+```text
+interest
+refused
+```
+
+Find the language first, and pass it.
 
 DeepMoji was trained on English tweets. The eight typographic cues around it are
 English orthography, `?` is the question mark, capital letters are shouting,
@@ -129,14 +177,15 @@ And the emphasis-stripping guard, the thing that stops `!` being read as
 excitement and quietly neutralising the valence of *"this is unacceptable!!!"*, is an ASCII regex. On Arabic it matches nothing, so the guard silently does
 nothing and the bug it exists to prevent comes straight back.
 
-**None of this raises.** It returns an `AffectState`: five plausible floats, with
+**None of this raises** when `lang` is not set. It returns an `AffectState`: five plausible floats, with
 no indication that four of the eight arousal cues were structurally dead and the
 encoder was reading a language it has never seen. An affect reading is consumed
 as *evidence* by everything downstream of it, the tendency it implies, the drive
 it creates, the reply it shapes. A wrong one does not degrade that decision, it
 corrupts it, silently, forever.
 
-So the text layer refuses. **A confident wrong number is worse than no number.**
+So the text layer refuses each `lang` code that it has no evaluated encoder for. **A
+confident wrong number is worse than no number.**
 
 ### What is *not* refused
 
@@ -154,10 +203,14 @@ questioning, shouting, elongation, length, trailing-off, intensification, and
 each `LanguageProfile` says how its language realises them.
 
 ```python
-from emotion_algebra import typographic_features, CHANNELS
+from emotion_algebra import CHANNELS, typographic_features
 
 features, available = typographic_features("لماذا؟؟", lang="ar")
-features[CHANNELS.index("questioning")]   # 0.4, read with Arabic's eyes
+print(features[CHANNELS.index("questioning")])
+```
+
+```text
+0.4
 ```
 The interesting case is shouting. Arabic cannot capitalise, but Arabic writers do
 stretch words for emphasis with the **kashida** (tatweel, U+0640): `مرحبـــــا` is
@@ -173,134 +226,79 @@ the same thing.
 ## Portuguese and Arabic, experimental
 
 ```bash
-pip install emotion-algebra[multilingual]
+uv pip install "emotion-algebra[multilingual]"
 ```
+
 ```python
 from emotion_algebra import affect_from_text
 
 affect_from_text("Não sei se estou a fazer isto bem", lang="pt")
 ```
-English still goes through DeepMoji, unchanged. Portuguese and Arabic go through
-`paraphrase-multilingual-MiniLM-L12-v2` (Apache-2.0), and **the probe behind them
-was fitted on English gold and has never seen a word of either language.**
 
-That sounds like cheating. It works because the encoder is *distilled so a
-sentence and its translation land in the same place*:
+English goes through DeepMoji. Portuguese and Arabic go through
+`paraphrase-multilingual-MiniLM-L12-v2` and a probe that was fitted on English
+gold only (`emotion_algebra/multilingual_probe.json`). The method relies on the
+encoder placing a sentence and its translation close together. The probe file
+records its held-out English correlations: valence 0.565, arousal 0.502.
 
-|  | en~pt | en~ar | pt~ar |
-|---|---|---|---|
-| *"your app has lost my work"* | 0.87 | 0.78 | 0.95 |
+The transfer is tested on [XED](https://github.com/Helsinki-NLP/XED) by
+`scripts/validate/eval_multilingual.py`. The evidence register gives this result:
 
-...against **0.15** for the angry-English/frightened-Portuguese mismatch. If a
-direction fitted in the English region of that space is the same direction in the
-Arabic region, the mapping crosses for free.
+- Portuguese transfers: potency stays the axis that separates anger from fear.
+- Arabic transfers only partly: unpredictability dominates. The anger and fear
+  distinction on potency is **not** established for Arabic.
 
-**If.** That is a claim, and it is measured, not assumed.
-
-### What actually transfers
-
-Gold is [XED](https://github.com/Helsinki-NLP/XED) (CC-BY-4.0). The test is the
-one the library lives or dies by: **do anger and fear still separate, and do they
-separate on _potency_?**
-
-| lang | n | accuracy | shuffled control | potency *d* | separating axis |
-|---|---|---|---|---|---|
-| en | 1200 | 0.695 | 0.467 | **+0.77** | potency |
-| pt | 1099 | 0.656 | 0.529 | **+0.46** | potency |
-| ar | 794 | 0.668 | 0.637 | +0.28 | **unpredictability** |
-
-**Portuguese transfers.** Potency is the dominant axis, anger sits on the
-high-potency side, and the result survives the shuffled-label control. The
-complaint and the goodbye stay distinguishable.
-
-**Arabic transfers only partially, and this is the honest headline.** Potency
-keeps the right *sign* but attenuates by nearly two-thirds, and
-**unpredictability dominates instead**. Held-out accuracy is only three points
-above the majority baseline. So:
-
-> **The anger/fear-on-potency distinction is NOT established for Arabic.**
-
-The Arabic reading is usable and the numbers are not noise, but the axis that
-justifies this library's existence is not the one doing the work there, and it
-would be dishonest to ship it as though it were.
-
-Two caveats, and they cut in opposite directions. The XED labels for *both*
-languages are **projected** across subtitle alignments rather than
-human-annotated, so this is weak gold, and the Portuguese is *Brazilian*. And
-the Arabic text carries visible tokenisation damage (words run together:
-`أنيكبيرجداًفيالسن`), which plausibly depresses the Arabic result rather than
-reflecting a true failure of transfer. It is a lead, not an excuse.
+The XED labels for both languages are projected across subtitle alignments, so
+they are weak gold. The Portuguese set is the `pt` file of XED. XED has a separate
+`br` file for Brazilian Portuguese, which is not evaluated.
 
 ### Why the prototypes are not translated
 
-Only the *coordinates'* names could be. The coordinates themselves stay canonical
-and language-neutral, because **there is no human-rated Arabic
-valence/arousal/dominance lexicon in existence.** The Arabic entries in the
-widely-used NRC lexicon family are *machine translations* of English sentiment
-scores: English raters' judgements in Arabic clothing. Fitting Arabic prototypes
-on them would launder an English opinion into an Arabic-looking number, which is
-precisely the failure this library exists to name. The only open Portuguese norms
-are Brazilian.
+Only the names are translated. The coordinates stay canonical and
+language-neutral, because the library has not fitted or checked them in another
+language:
 
-`prototypes.cross_lingual_transfer` is graded `CONTESTED` for exactly this reason:
+- **Arabic.** No human-rated Arabic norms with valence, arousal and dominance were
+  located. ANLAW (Azar & Sorace, AMLaP 2021) rates 422 Lebanese Arabic words on
+  valence and arousal, but not on dominance. The Arabic entries in the widely-used
+  NRC lexicon family are *machine translations* of English sentiment scores. They
+  record the judgements of English raters, so they are not used here.
+- **Portuguese.** Soares et al. (2012) give valence, arousal and dominance for 1,034
+  European Portuguese words ([DOI 10.3758/s13428-011-0131-7](https://doi.org/10.3758/s13428-011-0131-7)).
+  The ratings are in the open supplement. The prototypes are not yet compared with
+  them.
+
+`prototypes.cross_lingual_transfer` is graded `CONTESTED` for this reason:
 GRID supports the four *dimensions* replicating across cultures, but not the
 *per-term positions*.
-
-### A note on the encoder
-
-On English, the one language with real gold, the multilingual encoder scores
-**+0.56 valence / +0.50 arousal** against DeepMoji's **+0.42 / +0.35**, on the
-same held-out EmoBank split. It is, on that measure, the better English encoder.
-
-DeepMoji remains the English path anyway. Its value here was never accuracy: it
-is that a model trained on 1.2 billion tweets, with no theory of emotion, reached
-for *potency* on its own to tell anger from fear. That is an independent witness,
-and independent witnesses are worth more than a tenth of a correlation
-coefficient.
 
 ## Emotion names in other languages
 
 `dominant()` and `label()` take a `lang=`, and the CLI takes `--lang`:
 
 ```python
-from emotion_algebra import prototype, dominant
+from emotion_algebra import dominant, prototype
 
 mixed = prototype("fúria").blend(prototype("رعب"), 0.5)
+for lang in ("en", "pt", "ar"):
+    print(dominant(mixed, lang=lang))
+```
 
-dominant(mixed, lang="en")   # 'distress'
-dominant(mixed, lang="pt")   # 'angústia'
-dominant(mixed, lang="ar")   # 'كرب'
+```text
+distress
+angústia
+كرب
 ```
 **This translates names. It does not translate coordinates**, and the distinction
 is the whole point.
 
 `raiva` returns the same point in the core as `anger` because this library
-*assumes* it is the same point, not because it has checked. It cannot check.
-There is no human-rated Arabic affective lexicon to check against, and the open
-Portuguese norms are Brazilian. So `prototypes.cross_lingual_transfer` is graded
+*assumes* it is the same point, not because it has checked. The Portuguese norms of
+Soares et al. (2012) make a check possible. For Arabic, no norms with dominance were
+located. So `prototypes.cross_lingual_transfer` is graded
 `CONTESTED`, and a translated label is a **label**, never a finding about
 Portuguese or Arabic emotion terms.
 
 The probabilities are byte-identical in every language. Only the keys move.
-
-### What this looks like when it half-works
-
-The library's founding example, in Arabic:
-
-| message | potency | label |
-|---|---|---|
-| *"I'm scared I've broken something"* | **−0.488** | `خوف` (fear) |
-| *"third time your app has lost my work"* | **+0.005** | `قبول` (acceptance) |
-
-The **ordering is right**, the complaint sits above the goodbye on potency, which
-is the property everything downstream depends on. But the Arabic complaint's
-potency never climbs high enough to reach *anger*, so it lands on the wrong label.
-
-That is exactly the attenuation the evaluation measured (`d = +0.28` for Arabic,
-against `+0.46` for Portuguese). **The direction survives the crossing. The
-calibration does not.** It is written down here rather than smoothed over, because
-a user who trusts an Arabic label without knowing this would be trusting something
-the evidence does not support.
-
 ---
 [← Valence & arousal](valence_arousal.md) · [Home](index.md) · [The models →](models.md)
